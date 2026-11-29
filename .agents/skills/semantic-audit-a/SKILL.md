@@ -50,18 +50,18 @@ description: Независимый смысловой аудит перевод
 {
   "audit_id": "sma-a",
   "audit_type": "semantic-audit-a",
-  "part": "4b",
+  "part": "<part>",
   "run_id": "<run_id>",
   "pair": "JA->RU",
   "findings": [
     {
       "line": 75,
-      "source": "ひきつった笑顔を浮かべるとルイズは一礼した。",
-      "current": "Луиза надела кривую улыбку и поклонилась。",
+      "source": "<JA-фрагмент с ひきつった笑顔>",
+      "current": "<RU-фрагмент с «кривой улыбкой»>",
       "pair": "JA->RU",
       "problem": "Эмоциональный оттенок",
       "reason": "ひきつった笑顔 означает натянутую/нервную/застывшую улыбку. «Кривая улыбка» передаёт другой оттенок — гримасу или насмешку.",
-      "suggestion": "Луиза натянула улыбку и поклонилась.",
+      "suggestion": "Натянуть улыбку и поклониться.",
       "issue_type": "NUANCE_SHIFT",
       "severity": "WARNING",
       "confidence": "HIGH"
@@ -88,7 +88,7 @@ description: Независимый смысловой аудит перевод
 Для `issue_type: MISSING_TRANSLATION` дополнительно обязательны
 `omission_scope`, `omission_kind`, `ja_span`, `ru_before`, `missing_content`,
 `not_compression_reason` (`ru_after` — если после пропуска есть текст). Схему
-проверяет `python tools/agent_workflow.py --self-test-sma`.
+проверяет самотест (`agent_workflow --self-test-sma`).
 
 
 ### Уровни severity
@@ -100,9 +100,9 @@ description: Независимый смысловой аудит перевод
 ## Пропуски (MISSING_TRANSLATION): не отдельная обязанность A
 
 Систематический поиск пропусков — **НЕ твоя задача**. Его выполняет общий
-детерминированный слой **Omission Pre-check** (`tools/omission_precheck.py`)
-до запуска аудиторских сессий. Отдельный универсальный omission scan не
-выполняй и не ходи по тексту в поисках всех пропусков.
+детерминированный слой **Omission Pre-check** (`omission_precheck`) до запуска
+аудиторских сессий. Отдельный универсальный omission scan не выполняй и не ходи
+по тексту в поисках всех пропусков.
 
 Если пропуск непосредственно попался тебе в рамках обычной
 микро-семантической проверки (в RU нет соответствия у конкретного слова,
@@ -111,7 +111,7 @@ description: Независимый смысловой аудит перевод
 - `issue_type: MISSING_TRANSLATION`;
 - обязательные поля `omission_scope`, `omission_kind`, `ja_span`,
   `ru_before`, `missing_content`, `not_compression_reason`
-  (валидатор — `scripts/semantic_findings.py`).
+  (валидатор — `semantic_findings`).
 
 Не считай omission признаком того, что «JA длиннее RU»: сжатие, слияние
 абзацев и убранный повтор — норма. **Отсутствие omission-findings у A —

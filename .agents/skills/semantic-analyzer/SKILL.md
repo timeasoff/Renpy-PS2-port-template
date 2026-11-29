@@ -10,35 +10,35 @@ description: Смысловой анализатор (Analyzer) результа
 Ты — СМЫСЛОВОЙ АНАЛИЗАТОР (Analyzer). Ты НЕ независимый аудитор.
 
 Ты получаешь результаты уже выполненных независимых аудиторских сессий
-(evidence-файлы `<run_id>.md`):
+(evidence-файлы `<run_id>.md`) из каталога аудита части:
 
-- Независимый аудитор A — `reports/sma/ch<N>/<part>/a/<run_id>.md`
-- Независимый аудитор B — `reports/sma/ch<N>/<part>/b/<run_id>.md`
-- Pragmatic Auditor C — `reports/sma/ch<N>/<part>/c/<run_id>.md`
+- Независимый аудитор A — подраздел `a/`: `a/<run_id>.md`
+- Независимый аудитор B — подраздел `b/`: `b/<run_id>.md`
+- Pragmatic Auditor C — подраздел `c/`: `c/<run_id>.md`
 
 и, отдельно, evidence общего pre-check пропусков:
 
-- **Omission Pre-check** — `reports/sma/ch<N>/<unit>/precheck/<run_id>.md`
+- **Omission Pre-check** — подраздел `precheck/`: `precheck/<run_id>.md`
   (детерминированный технический слой, запускается до аудиторских сессий).
 
-`<N>` — глава; `<unit>` — единица части: ведущие цифры имени части
-(`script-ch2_4b.rpy` → `4`), либо `chapter` для охвата всей главы
-(конвенция `sma_dir` в `tools/agent_workflow.py`). Генератор evidence —
-`python tools/omission_precheck.py --chapter <цель>`.
+`<N>` — глава; `<unit>` — единица части: ведущие цифры имени файла части
+`script-ch<N>[_<M>].rpy`, либо `chapter` для охвата всей главы
+(конвенция `sma_dir` в `agent_workflow`). Генератор evidence —
+`omission_precheck --unit <цель>`.
 
 ## Целевая архитектура omission
 
 ```text
-            JA + RU + context
-                   ↓
-       Common Omission Pre-check        ← детерминированный слой
-                   ↓                    (технический, НЕ аудитор)
-      ┌────────────┼────────────┐
-      ↓            ↓            ↓
-    Audit A     Audit B     Audit C      ← независимые LLM-сессии
-      └────────────┼────────────┘
-                   ↓
-                Analyzer                  ← ты (две независимые фазы)
+             JA + RU + context
+                    ↓
+        Common Omission Pre-check        ← детерминированный слой
+                    ↓                    (технический, НЕ аудитор)
+       ┌────────────┼────────────┐
+       ↓            ↓            ↓
+     Audit A     Audit B     Audit C      ← независимые LLM-сессии
+       └────────────┼────────────┘
+                    ↓
+                 Analyzer                  ← ты (две независимые фазы)
 ```
 
 Pre-check **не является голосом и не является ещё одним аудитором**. Это
@@ -63,10 +63,10 @@ Pre-check **не является голосом и не является ещё
 ## Иерархия источников (JA > EN)
 
 ```text
-JA — authoritative source of truth (источник истины): ps2_source/chapters/*.txt
-     (точные аргументы событий — ps2_source/events_full/*.txt).
-RU — text under review (проверяемый перевод): game/tl/russian/<bucket>.rpy.
-EN — reference only (справочная база сценария): game/chapters/<N>/script-*.rpy
+JA — authoritative source of truth (источник истины): JA-источник
+     (точные аргументы событий — расшифрованные события `events_full`).
+RU — text under review (проверяемый перевод): tl/russian/<bucket>.rpy.
+EN — reference only (справочная база сценария): script-ch<N>[_<M>].rpy
      (наш собственный текст, готового эталонного EN нет).
 ```
 
@@ -98,7 +98,7 @@ EN — reference only (справочная база сценария): game/cha
   - Отдельный алгоритм поиска пропусков в Фазе 1 НЕ запускается.
   - Никаких финальных вердиктов (`CONFIRMED_ERROR` / `DISPUTED` / …) Фаза 1
     не выносит: её вывод — предварительное заключение, которое ты запишешь
-    в `analysis/<id>.phase1.md`.
+    в подраздел `analysis/`: `<id>.phase1.md`.
 - **ФАЗА 2 — EVIDENCE REVIEW.** Только после завершённой Фазы 1 ты получаешь
   findings аудиторов, evidence omission pre-check и своё слепое заключение
   Фазы 1, и сопоставляешь их.
@@ -111,7 +111,7 @@ evidence. Если в задание Фазы 1 попали findings/evidence �
 ## Два режима одного и того же анализа
 
 - **A + B** — если в `c/` нет ни одного `<run_id>.md` (C ещё не запускался).
-  Это норма: старые главы и старые запуски обрабатываются как прежде.
+  Это норма: более ранние части и старые запуски обрабатываются как прежде.
 - **A + B + C** — если запуски C существуют: их findings подключаются
   наравне с findings A и B.
 
@@ -131,8 +131,8 @@ findings из разных запусков, относящихся к одно�
 
 Отдельным заданием, без findings/evidence: по каждой реплике части
 
-1. прочитай JA (`ps2_source/chapters/…`);
-2. прочитай текущие EN (`.rpy`) и RU (`tl/russian`) строки;
+1. прочитай JA (JA-источник);
+2. прочитай текущие EN (EN-скрипт части) и RU (`tl/russian`) строки;
 3. прочитай контекст соседних реплик;
 4. самостоятельно установи смысл JA и смысл перевода;
 5. ответь: есть ли mismatch (и в чём), есть ли OMISSION (полный обрыв,
@@ -174,7 +174,7 @@ findings из разных запусков, относящихся к одно�
 категоричность) сопоставление означает: сравни свой вывод Фазы 1 о том, что
 говорящий делает репликой в JA и в переводе, с находкой C.
 
-**Analyzer вправе создать candidate сам.** Если ни аудиторы, ни pre-check
+**Analyzer вправе создать candidate сам.** Если и аудиторы, и pre-check
 промолчали, но Фаза 1 показала реальный пропуск — Analyzer создаёт
 omission-candidate и решает по нему так же, как по остальным.
 Согласие/молчание источников доказательством не является (majority vote
@@ -232,7 +232,7 @@ Pre-check, как и находка любого одного аудитора, 
 `WARNING` / `CANDIDATE` от аудиторов сами по себе НЕ разрешают правку.
 Диспозиция кандидата (`FIXED` / `FALSE POSITIVE` / `PRESERVED — …` /
 `ACCEPTABLE ADAPTATION` / `USER DECISION` / `???`) фиксируется в отчёте по
-жизненному циклу сигнала (AGENTS.md, §5): обнаружение ≠ решение.
+жизненному циклу сигнала (`AGENTS.md`, §5): обнаружение ≠ решение.
 
 ## Сквозной класс MISSING_TRANSLATION (пропуск перевода)
 
@@ -295,10 +295,10 @@ majority vote.
 ### Отчёт по omission
 
 В human-readable analysis-отчёт каждый omission-кандидат выводится отдельной
-явной секцией (вместо формулировки вида «missing fragment with 6 JA links»):
+явной секцией (вместо формулировки вида «missing fragment with N JA links»):
 
 ```text
-MISSING_TRANSLATION — REPLICA 15 (part ch3_2)
+MISSING_TRANSLATION — REPLICA <n> (part <part>)
 Scope: DIALOGUE_FRAGMENT
 Kind: PARTIAL
 Severity: ERROR
@@ -330,14 +330,13 @@ analysis-файлы не изменяются.
 1. Получи целевые строки; сохрани исходный текст («before» — в analysis-отчёте).
 2. Сформируй исправленный текст («after»).
 3. Примени правку инструментами записи в сами файлы части:
-   `game/tl/russian/<bucket>.rpy` (и `game/chapters/<N>/script-*.rpy`,
-   если правится EN-база). Перед записью — самопроверка по скиллу
-   `self-review`.
+   `tl/russian/<bucket>.rpy` (и EN-скрипт части, если правится EN-база).
+   Перед записью — самопроверка по скиллу `self-review`.
 4. Выполни самопроверку изменённых строк и повторную сверку с JA;
-   после правки — `python tools/check_project.py` (пары `old`/`new`,
+   после правки — автопроверка проекта (`check_project`: пары `old`/`new`,
    уникальности — по чек-листу).
-5. Внеси запись ПРАВКА в `reports/log.md` (что изменено и почему) и
-   отрази `before`/`after` в analysis-отчёте.
+5. Внеси запись ПРАВКА в журнал решений (что изменено и почему) и отрази
+   `before`/`after` в analysis-отчёте.
 6. Ничего не меняй «заодно»; соседние реплики без необходимости не
    редактируй.
 7. После правки одних строк следующие candidates проверяй по актуальному
@@ -350,8 +349,7 @@ analysis-файлы не изменяются.
 - findings аудиторов — исторические результаты: НЕ редактируй, не удаляй и
   не переписывай файлы в `a/`, `b/` и `c/`.
 - Даже исправленный finding остаётся в истории аудита.
-- Отчёт части `reports/ch<N>/<part>.md` не является источником истины и не
-  подменяет evidence аудиторов.
+- Отчёт части не является источником истины и не подменяет evidence аудиторов.
 
 ## Отсутствие бесконечного цикла
 
@@ -367,19 +365,19 @@ analysis-файлы не изменяются.
 
 ```json
 {
-  "analysis_id": "20261002-010530-r4e8",
-  "part": "ch3_3",
+  "analysis_id": "<run_id>",
+  "part": "<part>",
   "inputs": {
-    "a_runs": ["20261002-004512-a7f3"],
-    "b_runs": ["20261002-004629-b91c"],
-    "c_runs": ["20261002-004802-d21a"],
-    "precheck": "precheck/20261002-004000-p0a1.md"
+    "a_runs": ["<run_id>"],
+    "b_runs": ["<run_id>"],
+    "c_runs": ["<run_id>"],
+    "precheck": "precheck/<run_id>.md"
   },
   "results": [
     {
       "line": 11,
       "candidate_id": "C-11-01",
-      "sources": {"a": ["20261002-004512-a7f3"], "b": ["20261002-004629-b91c"], "c": ["20261002-004802-d21a"]},
+      "sources": {"a": ["<run_id>"], "b": ["<run_id>"], "c": ["<run_id>"]},
       "source": "JA fragment",
       "current": "RU fragment",
       "status": "CONFIRMED_ERROR",
@@ -392,7 +390,7 @@ analysis-файлы не изменяются.
     {
       "line": 15,
       "candidate_id": "C-15-01",
-      "sources": {"a": [], "b": [], "c": [], "precheck": "precheck/…md"},
+      "sources": {"a": [], "b": [], "c": [], "precheck": "precheck/<run_id>.md"},
       "issue_type": "MISSING_TRANSLATION",
       "omission_scope": "DIALOGUE_FRAGMENT",
       "omission_kind": "PARTIAL",
@@ -425,7 +423,7 @@ analysis-файлы не изменяются.
   запуски этой части на момент анализа (ручного выбора run_id нет);
   в режиме A+B поле `c_runs` пустое.
 - `inputs.precheck` — путь к evidence Omission Pre-check, если он участвовал;
-  поле отсутствует/`null`, когда pre-check не запускался (старые части).
+  поле отсутствует/`null`, когда pre-check не запускался (ранние части).
 - `sources` каждого candidate — из каких запусков A/B/C он собран; пустой
   список означает, что этот аудит находку не находил.
 - `sources.precheck` — маркер того, что candidate пришёл от Omission Pre-check;
@@ -438,27 +436,28 @@ analysis-файлы не изменяются.
 **Каждый omission-candidate (`MISSING_TRANSLATION`) дополнительно выводится
 явной секцией** с масштабом (`Scope`), `Kind`, `Severity`, JA, RU до/после,
 `Missing` и `Reason` (почему это не компрессия) — см. раздел «Сквозной класс
-MISSING_TRANSLATION»; вместо общего описания вида «missing fragment with 6 JA
+MISSING_TRANSLATION»; вместо общего описания вида «missing fragment with N JA
 links» человек должен видеть: какой фрагмент отсутствует и какой масштаб у
 пропуска (сколько JA-звеньев / реплика / часть реплики). Если величину
 автоматически определить нельзя — не выдумывай число, пиши доказуемое.
 
 ## Куда сохранять
 
-Только в каталог анализа ЭТОЙ части:
+Только в подраздел `analysis/` каталога аудита ЭТОЙ части:
 
 ```text
-reports/sma/ch<N>/<part>/analysis/<analysis_id>.md
-reports/sma/ch<N>/<part>/analysis/<phase1_id>.phase1.md
+analysis/<analysis_id>.md
+analysis/<phase1_id>.phase1.md
 ```
 
-Другие файлы не создавай и не изменяй. Каталоги части
-(`reports/sma/ch<N>/<part>/`): `a/` — evidence независимого аудитора A,
-`b/` — evidence независимого аудитора B, `c/` — evidence прагматического
-аудитора C, `precheck/` — детерминированное omission-evidence (не аудитор и
+Другие файлы не создавай и не изменяй. Каталог аудита части содержит:
+`a/` — evidence независимого аудитора A,
+`b/` — evidence независимого аудитора B,
+`c/` — evidence прагматического аудитора C,
+`precheck/` — детерминированное omission-evidence (не аудитор и
 не run kind), `analysis/` — финальные результаты Analyzer и слепые выводы
 Фазы 1 (`<id>.phase1.md` — не обычные final-файлы).
 
 Итоги рассмотренных кандидатов (classification + disposition) отражаются
-также в отчёте части `reports/ch<N>/<part>.md` — по шаблону AGENTS.md, §8;
-журнальные записи ПРАВКА/СОМНЕНИЕ — дозаписью в `reports/log.md`.
+также в отчёте части — по шаблону `AGENTS.md`, §8;
+журнальные записи ПРАВКА/СОМНЕНИЕ — дозаписью в журнал решений.

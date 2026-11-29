@@ -1,3 +1,5 @@
-Сюда кладётся **вся** озвучка игры
+Сюда кладётся **вся** озвучка игры.
 
-Голоса `.ogg` из `SOURCE/converted_resourses/voices_wav/`. Имя файла = `voice_name` из `WORKFLOW/references/voice_id_map.csv`; идти по id, а не по тексту.
+Голоса `.ogg` конвертируются из декодированных WAV-дорожек исходных
+PS2-ресурсов. Имя файла = `voice_name` из манифеста `voice_name ↔ voice_id`;
+идти по id, а не по тексту. В git `.ogg` не коммитятся.

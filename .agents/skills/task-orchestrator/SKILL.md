@@ -1,12 +1,12 @@
 ---
 name: task-orchestrator
 description: >-
-  Ведущий (оркеструющий) агент: приём задачи свободной формы («проверь главу 3
-  целиком», «проверь чанки 3_2 и 3_5», «продолжи перевод главы 4», комбинированные
+  Ведущий (оркеструющий) агент: приём задачи свободной формы («проверь главу
+  целиком», «проверь отдельные части», «продолжи перевод главы», комбинированные
   запросы), декомпозиция на подзадачи, запуск субагентов с промптами
-  agent_workflow.py, ведение персистентной доски reports/task_board.json,
-  восстановление после компактизации контекста и после обрыва связи со субагентом
-  (продолжение той же сессии). Единственный инструмент, который пишет на доску.
+  agent_workflow, ведение персистентной доски задач, восстановление после
+  компактизации контекста и после обрыва связи со субагентом (продолжение той же
+  сессии). Единственный инструмент, который пишет на доску.
 ---
 
 # task-orchestrator — оркестрация свободных задач
@@ -20,10 +20,10 @@ description: >-
 
 Вся память о задаче живёт НЕ в контексте сессии, а на диске:
 
-* `reports/task_board.json` — машиночитаемое состояние (в git);
-* `reports/task_board.md` — зеркало для человека (`task_board.py sync`);
-* `reports/tasks/<task>/<sub>.result.md` — result-маркер субагента;
-* `reports/tasks/prompts/<task>_<sub>.md` — сгенерированные промпты (gitignore).
+* доска задач (`task_board.json`) — машиночитаемое состояние (в git);
+* `task_board.md` — зеркало для человека (`task_board.py sync`);
+* result-маркер субагента (`<sub>.result.md` в каталоге задачи);
+* сгенерированные промпты (`prompts/<task>_<sub>.md`, в git не входят).
 
 Поэтому компактизация контекста и обрыв связи ничего не теряют: состояние
 читается заново командой `status`/`check`.
@@ -31,14 +31,14 @@ description: >-
 ## 1. Первый шаг любой сессии — восстановление
 
 ```
-python tools/task_board.py status
+python task_board.py status
 ```
 
 * Если есть открытая задача — продолжаешь ЕЁ, а не берёшь новую.
   Затем обязательная диагностика обрыва:
 
   ```
-  python tools/task_board.py check <task>
+  python task_board.py check <task>
   ```
 
   `check` ничего не меняет и для каждой незакрытой подзадачи выносит вердикт
@@ -56,47 +56,47 @@ python tools/task_board.py status
 ## 2. Приём задачи и декомпозиция
 
 ```
-python tools/task_board.py new --request "<текст пользователя>" [--target 4]
+python task_board.py new --request "<текст пользователя>" [--target <цель>]
 ```
 
-Цель (`--target`) — по форме `tools/targets.py`: `4` | `4_6` |
-`script-ch4_6.rpy` | `extra`. Затем собери декомпозицию по реальному
-состоянию проекта (не по памяти!):
+Цель (`--target`) — по форме `targets.py`: `<глава>` | `<глава>_<часть>` |
+`script-ch<N>[_<M>].rpy` | `extra` (значения задаются проектом). Затем собери
+декомпозицию по реальному состоянию проекта (не по памяти!):
 
-1. `reports/translation_plan.md` — что сделано и что дальше;
-2. `python tools/agent_workflow.py --action chapter-state --chapter <N>`;
-3. `python tools/agent_workflow.py --action phase-checklist --chapter <N>`
+1. сводка статуса перевода (`translation_plan`) — что сделано и что дальше;
+2. `python agent_workflow.py --action chapter-state --chapter <N>`;
+3. `python agent_workflow.py --action phase-checklist --chapter <N>`
    (+ `--scope chapter` для проверочных задач);
-4. `python tools/check_project.py` → `reports/check_project.md`;
-5. при сомнениях в границах — источники `ps2_source/` (скилл `ps2-source`).
+4. автопроверка проекта (`check_project`) → отчёт автопроверки;
+5. при сомнениях в границах — JA-источник (скилл `ps2-source`).
 
 Каждая подзадача записывается отдельно (потеря при обрыве исключается):
 
 ```
-python tools/task_board.py sub-add <task> --prompt <prompt-id> --target <цель> \
+python task_board.py sub-add <task> --prompt <prompt-id> --target <цель> \
     [--scope chapter] [--title "коротко, что делаем"]
-python tools/task_board.py sub-add <task> --manual "текст работы без промпта" \
+python task_board.py sub-add <task> --manual "текст работы без промпта" \
     [--target <цель>]
 ```
 
-`prompt-id` — из `python tools/agent_workflow.py --list`. Типовые наборы:
+`prompt-id` — из `python agent_workflow.py --list`. Типовые наборы:
 
-* **«перевод главы N продолжить»**: `continue`/`port-part` на текущую часть →
+* **«перевод главы продолжить»**: `continue`/`port-part` на текущую часть →
   по кругу `port-part` на следующие части (последовательно, один файл — одна
   подзадача) → `voice-work` → `full-audit` → `check-project` (manual);
-* **«проверка главы N целиком»**: `semantic-audit-a --scope chapter`,
+* **«проверка главы целиком»**: `semantic-audit-a --scope chapter`,
   `pragmatic-c --scope chapter`, `analyzer-phase1 --scope chapter` (параллельно,
   фоном) → после их маркеров `analyzer-phase2 --scope chapter` →
   `full-audit`/`grammar-audit`/`style-audit`/`humanizer` по необходимости;
-* **«проверка конкретных чанков»**: те же проверочные промпты, но по каждой
-  части (`3_2`, `3_5`) отдельной подзадачей — так evidence ляжет в
-  `reports/sma/ch3/2/` и `reports/sma/ch3/5/`.
+* **«проверка конкретных частей»**: те же проверочные промпты, но по каждой
+  части отдельной подзадачей — так evidence ляжет в каталог аудита каждой
+  части (`a/`, `b/`, `c/`, `precheck/`, `analysis/`).
 
 ## 3. Исполнение подзадачи (цикл)
 
 ```
-python tools/task_board.py next <task>          # точные команды следующей подзадачи
-python tools/task_board.py start <task> <sub> --session <sessionID>
+python task_board.py next <task>          # точные команды следующей подзадачи
+python task_board.py start <task> <sub> --session <sessionID>
 ```
 
 Порядок одного круга:
@@ -105,11 +105,12 @@ python tools/task_board.py start <task> <sub> --session <sessionID>
    (у каждого субагента свой файл — параллельные запуски не затирают друг
    друга). Выполни её.
 2. Запусти субагента (инструмент запуска субагентов харнеса). Промпт субагента:
-   полный текст задания из файла `reports/tasks/prompts/<task>_<sub>.md`
+   полный текст задания из файла сгенерированного промпта
+   (`prompts/<task>_<sub>.md`)
    **+ обязательный ПРОТОКОЛ ЗАВЕРШЕНИЯ** (текст:
 
    ```
-   python tools/task_board.py contract <task> <sub>
+   python task_board.py contract <task> <sub>
    ```
 
    возвращает готовую приписку; приложи её дословно к заданию субагента).
@@ -123,17 +124,17 @@ python tools/task_board.py start <task> <sub> --session <sessionID>
 
 Каждый субагент получает в задании приписку из `contract`: он обязан по
 завершении (успех, частичный результат или невозможность закончить) записать
-result-маркер `reports/tasks/<task>/<sub>.result.md` со структурой
+result-маркер (`<sub>.result.md` в каталоге задачи) со структурой
 STATUS / СДЕЛАНО / ФАЙЛЫ / ПРОВЕРКИ / ОСТАЛОСЬ / ВОПРОСЫ. Маркер —
-единственное доказательство завершения. Субагенту запрещено трогать
-`reports/task_board.json` — доску ведёт только ведущий агент.
+единственное доказательство завершения. Субагенту запрещено трогать доску
+задач — доску ведёт только ведущий агент.
 
 ## 4. Обрыв связи со субагентом (обязательная процедура)
 
 Субагенты могут не вернуться (обрыв коннекта, падение, компактизация у
 них самих). Это НЕ ошибка оркестрации — процедура стандартная:
 
-1. `python tools/task_board.py check <task>` — вердикт по диску.
+1. `python task_board.py check <task>` — вердикт по диску.
 2. `PARTIAL` (маркер есть, но STATUS: PARTIAL):
    * есть `session` — продолжи ТУ ЖЕ сессию субагента (инструмент
      продолжения субагента, `sessionID` из доски) приказом вида:
@@ -161,7 +162,7 @@ STATUS / СДЕЛАНО / ФАЙЛЫ / ПРОВЕРКИ / ОСТАЛОСЬ / В�
 * **Только после** маркеров всех аудиторов: `analyzer-phase2` (он читает
   их evidence целиком).
 * **Строго последовательно**: всё, что пишет в один и тот же файл
-  (script одной части, оба `tl/`); каждый `port-part` — отдельная подзадача
+  (EN-скрипт части, оба `tl/`); каждый `port-part` — отдельная подзадача
   и отдельный `done` до старта следующей.
 * `full-audit` и языковые слои (`grammar`/`style`/`humanizer`) после того, как
   смысловая часть закрыта (`analyzer-phase2`).
@@ -170,50 +171,50 @@ STATUS / СДЕЛАНО / ФАЙЛЫ / ПРОВЕРКИ / ОСТАЛОСЬ / В�
 
 * `done` ставится ТОЛЬКО после `check` с вердиктом `READY` (маркер на диске)
   и по возможности после `verify` (сверка артефактов: evidence-каталоги SMA,
-  отчёт части, script-файл, mtime после старта):
+  отчёт части, файл EN-скрипта, mtime после старта):
 
   ```
-  python tools/task_board.py verify <task>
-  python tools/task_board.py done <task> <sub> --evidence reports/... ...
+  python task_board.py verify <task>
+  python task_board.py done <task> <sub> --evidence <пути> ...
   ```
 
 * Закрытие задачи:
 
   ```
-  python tools/task_board.py close <task>
-  python tools/task_board.py sync
+  python task_board.py close <task>
+  python task_board.py sync
   ```
 
   `close` отказывается закрывать задачу с незакрытыми подзадачами (без
-  `--force`). После `close` — обновить `reports/translation_plan.md`,
-  запись в `reports/log.md`, предложить пользователю коммит (коммит — только
-  с явного подтверждения, AGENTS.md §5).
+  `--force`). После `close` — обновить сводку статуса перевода,
+  запись в журнал решений, предложить пользователю коммит (коммит — только
+  с явного подтверждения, `AGENTS.md` §5).
 
 * Субагент не «закрывает» работу словами: если его отчёт говорит «готово»,
   а маркера нет — это `ORPHANED`, и подзадача докрывается по §4.
 
-## 7. Пример: «продолжи перевод главы 4»
+## 7. Пример: «продолжи перевод главы»
 
 ```
-python tools/task_board.py status
-python tools/task_board.py new --request "Продолжить перевод главы 4" --target 4
-python tools/task_board.py sub-add T... --prompt continue --target 4_6 --title "Доделать часть 6"
-python tools/task_board.py sub-add T... --prompt port-part --target 4_7 --title "Часть 7"
-python tools/task_board.py sub-add T... --prompt full-audit --target 4_6 --title "Аудит части 6"
-python tools/task_board.py sub-add T... --manual "check_project.py до OK" --target 4
-python tools/task_board.py next T...        # -> команда промпта для S1
+python task_board.py status
+python task_board.py new --request "Продолжить перевод главы" --target <глава>
+python task_board.py sub-add T... --prompt continue --target <глава>_<часть> --title "Доделать текущую часть"
+python task_board.py sub-add T... --prompt port-part --target <глава>_<часть> --title "Следующая часть"
+python task_board.py sub-add T... --prompt full-audit --target <глава>_<часть> --title "Аудит части"
+python task_board.py sub-add T... --manual "автопроверка до OK" --target <глава>
+python task_board.py next T...        # -> команда промпта для S1
 ... сгенерировать промпт, запустить субагента, start --session ...
-python tools/task_board.py check T...       # обрыв? -> READY / PARTIAL / ORPHANED
-python tools/task_board.py done T... S1
+python task_board.py check T...       # обрыв? -> READY / PARTIAL / ORPHANED
+python task_board.py done T... S1
 ... следующая подзадача ...
-python tools/task_board.py close T...
-python tools/task_board.py sync
+python task_board.py close T...
+python task_board.py sync
 ```
 
 ## 8. Ограничения роли
 
-* git commit, удаления файлов, правки `ps2_source/` и JA-строк — по AGENTS.md
-  (§5), оркестрация ничего не отменяет.
+* git commit, удаления файлов, правки JA-источника и JA-строк — по
+  `AGENTS.md` (§5), оркестрация ничего не отменяет.
 * Все смысловые решения по тексту — по скиллам `tl-en-ru`, `russian-*`,
   `terminology-dictionary`, `forms-of-address`; эта система — только
   разбиение, запуск и учёт.

@@ -1,89 +1,87 @@
-# Directories that Ren'Py changes files in.
-/RENPY_GAME/game/saves
-/RENPY_GAME/game/cache
+# ============================================================
+# .gitignore — шаблон проекта порта PS2 → Ren'Py
+#
+# Принцип: в git попадают только текстовые файлы (скрипты, tl, справочники,
+# отчёты) и каркас папок (README.md, .gitkeep). Бинарные медиа,
+# видео, скомпилированные и генерируемые файлы — не коммитятся
+# независимо от каталога.
+# ============================================================
 
-# Compiled script files. These are important for saving, and so should
-# be preserved by developer and build systems after the game has been released.
-/RENPY_GAME/game/**/*.rpyc
-/RENPY_GAME/game/**/*.rpymc
-
-# Files Ren'Py can generate.
-/RENPY_GAME/game/**/*.bak
-/RENPY_GAME/game/**/*.new
-/RENPY_GAME/game/**/*.old
-
-# Error, log, and output files.
-/errors.txt
-/files.txt
-/image_cache.txt
-/log.txt
-/save_dump.txt
-/traceback.txt
-
-# Launcher-generated files.
-/dialogue.tab
-/dialogue.txt
-/strings.json
-
-# Python bytecode (TOOLS/)
+# --- Внешние медиа и артефакты окружения ---
+# внешний каталог медиа (ссылка на хранилище)
+/*_MEDIA/
 __pycache__/
 *.pyc
+# декодер собирается из исходников
+/TOOLS/media/psx_adpcm.exe
 
-# Бинарные медиа не коммитятся; README-каркасы папок — коммитятся.
-/*_MEDIA/
+# --- Генерируемые Ren'Py-файлы ---
+*.rpyc
+*.rpymc
+*.bak
+*.new
+*.old
 /RENPY_GAME/game/saves/
+/RENPY_GAME/game/cache/
 
-/RENPY_GAME/game/**/*.wav
-/RENPY_GAME/game/**/*.ogg
-/RENPY_GAME/game/**/*.png
-/RENPY_GAME/game/**/*.webp
-/RENPY_GAME/game/**/*.mp4
-/RENPY_GAME/game/**/*.webm
-/RENPY_GAME/game/**/*.zip
-/RENPY_GAME/game/**/*.rar
-/RENPY_GAME/game/**/*.psd
-/RENPY_GAME/game/**/*.xcf
-/RENPY_GAME/game/**/*.clip
-
+# --- Логи и служебные файлы движка / лаунчера ---
+errors.txt
+log.txt
+traceback.txt
+files.txt
+image_cache.txt
+save_dump.txt
+dialogue.tab
+dialogue.txt
+strings.json
 /RENPY_GAME/game/combined_rpy.md
 /agent_prompt.md
 
-# Генерируемые промпты субагентов (task-orchestrator): пересоздаются
-# командой agent_workflow.py --out, состояние живёт в task_board.json
+# --- Генерируемые промпты субагентов (состояние — в task_board.json) ---
 /WORKFLOW/reports/tasks/prompts/
 
+# --- Бинарные медиа и видео: глобально, без привязки к папке ---
+*.png
+*.ogg
+*.wav
+*.webp
+*.zip
+*.rar
+*.psd
+*.xcf
+*.mp4
+*.webm
+*.mkv
+*.avi
+*.mov
+*.m4v
+*.flv
+*.wmv
+*.mpg
+*.mpeg
+*.3gp
+*.ogv
+*.vob
+*.m2ts
+*.mts
+*.divx
+*.asf
+*.clip
+*.m2v
 
-# SOURCE: исходный SOUND_ID.BIN и раскодированные WAV — внешние медиа
+# --- SOURCE: канон и исходные ресурсы ---
+# Игнорируется всё содержимое; в git остаётся только каркас
+# README.md / .gitkeep в любом подкаталоге.
+/SOURCE/**/*
+!/SOURCE/**/
+!/SOURCE/**/README.md
+!/SOURCE/**/.gitkeep
 
-# Скомпилированный декодер (собирается из psx_adpcm.c)
-/TOOLS/media/psx_adpcm.exe
-
-# SOURCE/images: в git только каркас папок (.gitkeep), исходные картинки — нет
-
-# Ren'Py runtime artifacts в game/ (движок пишет их при запуске/падении)
-/RENPY_GAME/game/log.txt
-/RENPY_GAME/game/errors.txt
-/RENPY_GAME/game/traceback.txt
-
-# === Новая структура Novel_Draft ===
-# SOURCE: бинарные медиа и исходные ресурсы не коммитятся; каркас README/.gitkeep — коммитится
-/SOURCE/original_resources/*
-!/SOURCE/original_resources/README.md
-/SOURCE/converted_resourses/*
-!/SOURCE/converted_resourses/README.md
-!/SOURCE/converted_resourses/voices_wav/
-/SOURCE/converted_resourses/voices_wav/*
-!/SOURCE/converted_resourses/voices_wav/README.md
-!/SOURCE/converted_resourses/voices_wav/.gitkeep
-/SOURCE/unused_resourses/*
-!/SOURCE/unused_resourses/README.md
-
-# Временные файлы только в корневом .tmp/
+# --- Временные файлы — только в корневом .tmp/ ---
 /.tmp/
-/.tmp_syntax_check.txt
 /.tmp_*
 
-# Шаблон должен содержать своё окружение devcontainer,
-# хотя корневой .gitignore его исключает.
+# --- Окружение devcontainer входит в шаблон ---
+# (явные исключения на случай внешних ignore-правил)
 !/.devcontainer/
 !/.devcontainer/*
