@@ -74,7 +74,7 @@ WAV_ID_RE = re.compile(r"VOICE_ID\.BIN_([0-9A-Fa-f]{8})\.wav$", re.I)
 VOICE_LINE_RE = re.compile(r'^\s*voice\s+"([^"]+)"')
 SRC_VOICE_RE = re.compile(r"\[voice\s+(\d+)\]")
 DEFINE_RE = re.compile(r"^\s*define\s+([A-Za-z_]\w*)\s*=\s*Character")
-# ch<N>_s_001 / ch<N>.<M>_s_001 / sp_l<N>_s_003-2 -> говорящий s
+# ch<N>_s_001 / ch<N>.<M>_s_001 / sp_<name>_s_<NNN> -> говорящий s
 SPEAKER_RE = re.compile(r"^(?:ch\d+(?:\.\d+)?|sp(?:_l\d+)?)_(.+?)_\d+")
 # Stage 2: speaker-коды ещё не назначены; имя-заглушка по voice id.
 PROVISIONAL_RE = re.compile(r"^v\d{5}$")
@@ -110,7 +110,7 @@ def wav_index():
     unparsed = []
     if not os.path.isdir(WAV_DIR):
         return index, unparsed
-    # os.walk: SOURCE/converted_resourses/voices_wav in the template, or flat wav_files/wav_source in older layouts.
+    # Дорожки ищутся в SOURCE/converted_resourses/voices_wav (путь можно переопределить аргументом).
     for dirpath, _dirs, files in os.walk(WAV_DIR):
         for name in sorted(files):
             full = os.path.join(dirpath, name)
@@ -540,9 +540,10 @@ def cmd_convert(args):
 def source_path_for(chapter):
     if not os.path.isdir(SRC_DIR):
         return None
-    prefix = "chapter_%02d_" % chapter
+    # Нумерация главы может быть любой длины; шаблон не фиксирует 2 цифры.
+    prefix_re = re.compile(r"chapter_[0]*%d_" % int(chapter))
     for fn in sorted(os.listdir(SRC_DIR)):
-        if fn.startswith(prefix) and fn.endswith(".txt"):
+        if prefix_re.match(fn) and fn.endswith(".txt"):
             return os.path.join(SRC_DIR, fn)
     return None
 

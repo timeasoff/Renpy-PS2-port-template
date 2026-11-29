@@ -1102,8 +1102,7 @@ def project_context(ch: Chapter) -> str:
 ПРОФИЛЬ ПРОЕКТА: WORKFLOW/reports/project_profile.md — прочитай ПЕРЕД работой.
 Там зафиксированы структура источника, speaking roles, события, ресурсы,
 аномалии и открытые вопросы; конкретные числа и имена игр здесь не приводятся.
-Корень проекта:
-{ROOT}
+Корень проекта: <root> (реальный путь определяется окружением, в промпт не пишется).
 
 ЕДИНИЦА РАБОТЫ - {_unit_block(ch)}
 Бакеты tl (плоские): {', '.join(TL_BUCKETS)}
@@ -1116,7 +1115,7 @@ def project_context(ch: Chapter) -> str:
 только глобы, никогда - полные японские имена файлов.
 
 ПРОВЕРКИ, СПРАВОЧНИКИ И ГЛАВНЫЕ ФАЙЛЫ:
-  python TOOLS/check_project.py       -> WORKFLOW/reports/check_project.md (E1-E8, W1-W5, I1)
+  python TOOLS/check_project.py       -> WORKFLOW/reports/check_project.md (E1-E10, W1-W6, I1)
   {PS2_TO_RENPY_CSV}   (карта событий PS2 -> Ren'Py)
   {IMAGE_MAP_CSV}  (справочник image id; заполняется пользователем)
   dictionary.md      (канон имён, названий, терминов, заклинаний)
@@ -1177,9 +1176,9 @@ UNCERTAINTY != STOP: локальные и средние неопределён
 #   WORKFLOW/reports/sma/ch<N>/<part>/{a,b,c,precheck}/,
 # а двухфазный Analyzer читает всё evidence и пишет свой результат в
 #   WORKFLOW/reports/sma/ch<N>/<part>/analysis/.
-# Оркестратор ведёт двух независимых аудитора (A, C) и Analyzer (две фазы).
+# Оркестратор ведёт трёх независимых аудиторов (A, B, C) и Analyzer (две фазы).
 SMA_REL_ROOT = "WORKFLOW/reports/sma"
-SMA_KINDS = ("a", "c", "analysis")   # каталоги результатов внутри части
+SMA_KINDS = ("a", "b", "c", "analysis")   # каталоги результатов внутри части
 SMA_PRECHECK_KIND = "precheck"            # детерминированное evidence (не аудитор)
 SMA_EXT = "md"                            # формат: .md c JSON-блоком
 _SMA_ISSUED_IDS: set[str] = set()         # гарантия уникальности в процессе
@@ -1490,7 +1489,7 @@ def prompt_first_launch(ch: Chapter) -> str:
    115 +/- 25 голосовых на часть, резать только на СИЛЬНОЙ границе,
    окно 90...140, не раньше 90; имена файлов и лейблов детерминированы
    (script-ch<N>_<M>.rpy; лейблы ch<N>, ch<N>_2, ...), концы частей связать
-   jump, последняя часть главы заканчивается jump attention.
+   jump, последняя часть главы заканчивается переход к следующему режиму/сцене по соглашению проекта.
 6. Прогони python TOOLS/check_project.py и зафиксируй базовое состояние
    (в отчёте первой части укажи, что проверка прогнана до начала работы).
 7. Для первой части определи границы, события, реплики, [voice N], BGM и фоны.
@@ -1560,7 +1559,7 @@ def prompt_port_part(ch: Chapter) -> str:
       репликами;
    e) menu / *_choice (portrait_choice, sprite_choice), симпатия -
       update_sympathy(N, char_key="...");
-   f) jump: конец части -> jump ch<N>_<M+1>; конец главы -> jump attention.
+   f) jump: конец части -> jump ch<N>_<M+1>; конец главы -> переход к следующему режиму/сцене по соглашению проекта.
    Нереализуемые вызовы (movie, coffee, waitAction, waitSEStop, waitLoad, sync,
    create, setZoom, msgon/msgoff, beginSkip/endSkip и прочие из AGENTS.md,
    раздел 6) НЕ переносятся - одна строка в отчёте части, без повторного
@@ -1573,7 +1572,7 @@ def prompt_port_part(ch: Chapter) -> str:
    искажение смысла); термины сверяй с dictionary.md, обращения - с addresses.md.
 5. Запись - только файлами проекта (скилл save-progress): порция части целиком
    (script + оба tl), без промежуточных каталогов.
-6. После записи - python TOOLS/check_project.py: ошибки E1-E8/W1-W5/I1 по
+6. После записи - python TOOLS/check_project.py: ошибки E1-E10/W1-W6/I1 по
    своей части исправляй, не откладывая; итог - WORKFLOW/reports/check_project.md.
 7. Отчёт части: {ch.report_rel} по шаблону AGENTS.md, раздел 8
    (источники и границы -> соответствие сцен -> неперенесённые вызовы ->
@@ -1656,7 +1655,7 @@ def prompt_full_audit(ch: Chapter) -> str:
 2. russian-prose-rules: прямая/косвенная речь, мысли, курсив, тире, кавычки,
    числа, отбивка реплик от наррации.
 3. russian-humanizer: канцелярит, кальки с английского, шаблоны, AI-штампы;
-   защита от переисправления - WORKFLOW/references/false-positives.md этого скилла;
+   защита от переисправления - .agents/skills/russian-humanizer/references/false-positives.md этого скилла;
    голос персонажей и модальность не «улучшаются».
 4. russian-grammar-control: морфология, согласование, управление, падежи,
    актанты и залог - после humanizer и после КАЖДОЙ правки строки в
@@ -1664,7 +1663,7 @@ def prompt_full_audit(ch: Chapter) -> str:
 5. russian-style-audit: тавтология, повторы, семантическая избыточность,
    неудачные словосочетания, кальки, номинализации, монотонность эпитетов.
 6. Перед каждой записью - self-review; запись - порция работы (save-progress).
-7. python TOOLS/check_project.py -> RESULT: OK (E1-E8, W1-W5, I1), отчёт
+7. python TOOLS/check_project.py -> RESULT: OK (E1-E10, W1-W6, I1), отчёт
    WORKFLOW/reports/check_project.md; ручные пункты приёмки - скилл project-checks.
 8. Итоговый отчёт: {report_of(ch)} - по шаблону AGENTS.md, раздел 8; по
    каждому кандидату - classification + disposition; PROVISIONAL/??? - в
@@ -2059,6 +2058,92 @@ OUTPUT FILE (единственный файл этого запуска):
 не создавай и не изменяй"""
 
 
+def prompt_semantic_audit_b(ch: Chapter) -> str:
+    """Prompt ТОЛЬКО для Semantic Auditor B (макро-семантика, связи и идиомы).
+
+    B — связи субъект/объект, причинно-следственные и временные отношения,
+    идиомы и метафоры, значение, зависящее от контекста. Не дублирует A
+    (микро-семантика) и C (прагматика). Изолирован: выход — единственный
+    файл в WORKFLOW/reports/sma/ch<N>/<part>/b/.
+    """
+    run_id = new_audit_run_id(ch)
+    out_rel = sma_result_rel_path(ch, "b", run_id)
+    out_abs = sma_result_abs_path(ch, "b", run_id)
+    return f"""ЗАДАЧА: независимый смысловой аудит перевода JA -> RU. Ты - Semantic Auditor B.
+
+{SMA_AUTONOMY_NOTE}
+
+OWN SKILL (единственный разрешённый файл за пределами задания):
+.agents/skills/semantic-audit-b/SKILL.md
+{sma_forbidden_inputs_note(ch)}
+
+{semantic_audit_context(ch)}
+
+{SMA_SOURCE_HIERARCHY_NOTE}
+
+ФОКУС AUDITOR B — макро-семантика: ролевая структура (субъект/объект/роли),
+связи между частями высказывания (причина, следствие,
+условие, время, уступка), идиомы и метафоры, смысл, зависящий от контекста,
+а также семантические связи, утраченные или придуманные в переводе.
+
+ЧТО НЕ ВХОДИТ В ЗАДАЧУ:
+- выбор слова, оттенки, эмоции, мимика, жесты, модальность — аудитор A;
+- речевой акт, подтекст, сила реплики — прагматика (C);
+- грамматика — russian-grammar-control; стиль — russian-style-audit;
+  оформление — russian-prose-rules;
+- систематический поиск пропусков — детерминированный слой pre-check.
+
+ПРОЦЕДУРА (TARGET — реплика/строка {scope_area(ch)}):
+1. Прочитай свой SKILL (.agents/skills/semantic-audit-b/SKILL.md).
+2. Прочитай TARGET (JA и RU); PREVIOUS и NEXT — ТОЛЬКО как контекст.
+3. Восстанови семантические роли и связи JA: кто/, что/, почему/, когда/,
+   при каком условии; отметь идиомы и метафоры.
+4. Сверь с RU: не переставлены ли роли, не разорваны ли связи, не заменена
+   ли идиома буквальным кальком, не придуман ли смысл, которого нет в JA.
+5. Для каждого расхождения создай находку: source + current + problem +
+   reason + suggestion + issue_type + severity.
+
+ЕДИНИЦА АУДИТА: одна реплика/строка {scope_area(ch)} (TARGET); соседние —
+контекст. Не фиксируй проблемы в соседних репликах.
+
+ПРАВИЛА:
+- Не считай литературное предпочтение ошибкой.
+- Не дублируй другие слои. Будь точен в цитатах. Не выдумывай.
+- Не исправляй перевод: только evidence.
+
+ФОРМАТ РЕЗУЛЬТАТА: один .md-файл — шапка + JSON-блок в блоке `json`:
+{{
+  "audit_id": "sma-b",
+  "audit_type": "semantic-audit-b",
+  "part": "{ch.part_key}",
+  "run_id": "{run_id}",
+  "pair": "JA->RU",
+  "findings": [
+    {{
+      "line": 42,{scope_file_json(ch)}
+      "source": "точная JA-цитата",
+      "current": "точная цитата перевода",
+      "pair": "JA->RU",
+      "problem": "Кратко: тип проблемы",
+      "reason": "Объяснение расхождения JA -> RU",
+      "suggestion": "Предложенный вариант (опционально)",
+      "issue_type": "SEMANTIC_LINK_SHIFT",
+      "severity": "WARNING",
+      "confidence": "HIGH"
+    }}
+  ]
+}}
+- Если проблем нет — "findings": [] и сводка «findings: 0».
+
+{sma_own_file_note(ch)}
+
+OUTPUT FILE (единственный файл этого запуска):
+{out_rel}
+(абсолютный путь: {out_abs})
+Запиши результат строго в описанном формате .md с JSON-блоком. Ничего больше
+не создавай и не изменяй"""
+
+
 def prompt_analyzer_phase1(ch: Chapter) -> str:
     """ФАЗА Analyzer 1 - ПОЛНОСТЬЮ BLIND (только JA + EN + RU + контекст).
 
@@ -2074,6 +2159,7 @@ def prompt_analyzer_phase1(ch: Chapter) -> str:
               else f"  {ch.script_rel}")
     where = "Охват" if ch.is_chapter_scope else "Часть"
     return f"""ЗАДАЧА: смысловой анализатор (Analyzer), ФАЗА 1 - СЛЕПАЯ ПРОВЕРКА.
+Проект: <PROJECT>. Перед работой прочитай профиль WORKFLOW/reports/project_profile.md.
 {where}: {ch.scope_label}. Запуск фазы: {phase1_id}.
 
 РОЛЬ
@@ -2185,14 +2271,16 @@ def prompt_analyzer_phase2(ch: Chapter,
     """
     analysis_id = new_audit_run_id(ch)
     run_map = (runs if runs is not None
-               else {k: sma_runs_in_scope(ch, k) for k in ("a", "c")})
+               else {k: sma_runs_in_scope(ch, k) for k in ("a", "b", "c")})
     phase1_list = sma_phase1_in_scope(ch)
     precheck_list = sma_precheck_in_scope(ch)
     a_runs = run_map.get("a", [])
+    b_runs = run_map.get("b", [])
     c_runs = run_map.get("c", [])
     a_list = ", ".join(a_runs) if a_runs else "(пока нет ни одного запуска A)"
+    b_list = ", ".join(b_runs) if b_runs else "(пока нет ни одного запуска B)"
     c_list = ", ".join(c_runs) if c_runs else "(пока нет ни одного запуска C)"
-    mode = "A + C" if c_runs else "A"
+    mode = ("A + B + C" if c_runs else ("A + B" if b_runs else "A"))
     p1_list = (", ".join(f"{r}.phase1" for r in phase1_list)
                if phase1_list else "(нет слепых выводов Фазы 1)")
     pc_list = (", ".join(precheck_list) if precheck_list
@@ -2207,7 +2295,7 @@ def prompt_analyzer_phase2(ch: Chapter,
     cid_example = ("C-<file>-11-01" if ch.is_chapter_scope else "C-11-01")
     en_ref = (scope_scripts_text(ch) if ch.is_chapter_scope
               else f"  {ch.script_rel}")
-    if not (a_runs or c_runs or precheck_list):
+    if not (a_runs or b_runs or c_runs or precheck_list):
         evidence_note = (
             f"EVIDENCE ОТСУТСТВУЕТ: ни одного запуска аудиторов и ни одного "
             f"файла pre-check для {scope_noun(ch)} нет. Ограничься отчётом по "
@@ -2217,6 +2305,7 @@ def prompt_analyzer_phase2(ch: Chapter,
         evidence_note = ("EVIDENCE присутствует: работай со ВСЕМ перечисленным "
                          "выше объёмом, ничего не отбрасывай по объёму.")
     return f"""ЗАДАЧА: смысловой анализатор (Analyzer) независимых аудиторских сессий и прагматического аудита C.
+Проект: <PROJECT>. Перед работой прочитай профиль WORKFLOW/reports/project_profile.md.
 {("Охват" if ch.is_chapter_scope else "Часть")}: {ch.scope_label}. Запуск анализа: {analysis_id}.
 
 РОЛЬ
@@ -2236,6 +2325,8 @@ RU - text under review: {tl_display()}
 {p1_paths}
 Результаты независимых аудиторов A (читай {read_where}):
 {sma_dirs_block(ch, "a")}
+Результаты независимых аудиторов B (читай {read_where}):
+{sma_dirs_block(ch, "b")}
 Результаты Pragmatic Auditor C (читай {read_where}):
 {sma_dirs_block(ch, "c")}
 Evidence детерминированного pre-check (не аудитор, не голос):
@@ -2247,17 +2338,18 @@ Evidence детерминированного pre-check (не аудитор, н
 
 НАБОР EVIDENCE (inputs {scope_noun(ch)})
 a_runs: {a_list}
+b_runs: {b_list}
 c_runs: {c_list}
 precheck: {pc_list}
 Фаза 1: {p1_list}
 {evidence_note}
 
 РЕЖИМ ЭТОГО ЗАПУСКА: {mode}
-- Режим A - если в c/ нет ни одного файла результата: работай только с
-  findings A. Отсутствие запусков C - норма, это не повод останавливаться.
-- Режим A + C - если запуски C существуют: подключи их findings наравне
-  с findings A (тот же порядок, тот же статус, тот же разбор).
-- Режим A + B + C — устаревшее обозначение, то же самое (A + C).
+- Режим A - запуски B и C отсутствуют: работай только с findings A.
+- Режим A + B - есть запуски B, но нет C: подключи findings B наравне с A.
+- Режим A + B + C - есть и B, и C: все три набора равноправны, тот же порядок,
+  тот же статус, тот же разбор.
+Отсутствие любого из наборов - норма, не повод останавливаться.
 Наличие C НЕ обязательно; наличие pre-check НЕ обязательно: если его файлов
 нет - работай без него и не останавливайся.
 
@@ -2266,7 +2358,7 @@ precheck: {pc_list}
   ручного выбора отдельных run_id нет.
 - Результаты за пределами перечисленных каталогов не используй.
 - findings аудиторов - исторические: не редактируй, не удаляй и не
-  переписывай файлы в a/, c/.
+  переписывай файлы в a/, b/, c/.
 
 ШАГ 0 - УБЕДИСЬ, ЧТО ФАЗА 1 УЖЕ ВЫПОЛНЕНА (слепо, без evidence)
 Фаза 1 выполнялась ОТДЕЛЬНЫМ заданием, куда не передавалось НИКАКОГО evidence.
@@ -2564,6 +2656,20 @@ PROMPTS: list[PromptInfo] = [
         prompt_semantic_audit_a,
     ),
     PromptInfo(
+        "semantic-audit-b",
+        "Семантический аудит B",
+        "Изолированный аудит: субъект/объект, связи, идиомы, метафоры",
+        """
+        Генерирует изолированное задание для независимого аудитора B: ролевая
+        структура, причинно-следственные и временные связи, идиомы и метафоры,
+        контекстное значение. Не дублирует A (микро-семантика) и C (прагматика).
+        Уникальный run_id на каждый запуск, единственный выходной файл — .md
+        с JSON-блоком в WORKFLOW/reports/sma/ch<N>/<part>/b/. Ничего не правит:
+        только evidence.
+        """.strip(),
+        prompt_semantic_audit_b,
+    ),
+    PromptInfo(
         "pragmatic-c",
         "Прагматический аудит C",
         "Изолированный аудит: речевой акт, подтекст, сила реплики",
@@ -2630,7 +2736,7 @@ PROMPTS: list[PromptInfo] = [
 CHAPTER_SCOPE_PROMPTS: frozenset[str] = frozenset({
     "translate-edit", "full-audit", "grammar-audit", "style-audit",
     "humanizer", "encoding-check",
-    "semantic-audit-a", "pragmatic-c",
+    "semantic-audit-a", "semantic-audit-b", "pragmatic-c",
     "analyzer-phase1", "analyzer-phase2",
 })
 
@@ -2696,7 +2802,7 @@ def action_check_project(ch: Chapter) -> int:
     say("  Действие: автопроверка проекта")
     say(f"  Часть: {ch.part_id}")
     say()
-    say("  Назначение: все проверки E1-E8, W1-W5, I1 (скилл project-checks).")
+    say("  Назначение: все проверки E1-E10, W1-W6, I1 (скилл project-checks).")
     say("  Отчёт пишется в WORKFLOW/reports/check_project.md (UTF-8).")
     say("  Код 0 = RESULT: OK, код 1 = RESULT: ERRORS.")
     say()
@@ -3271,9 +3377,9 @@ def _phase_checklist_part(ch: Chapter) -> list[PhaseItem]:
             f"A: {len(r)} ({_run_date_str(max(r))})" if kind == "a"
             else f"C: {len(r)} ({_run_date_str(max(r))})"
             for kind, r in audit_runs.items())
-        items.append(PhaseItem(7, "Независимые аудиторы A+C", True, summary))
+        items.append(PhaseItem(7, "Независимые аудиторы A+B+C", True, summary))
     else:
-        items.append(PhaseItem(7, "Независимые аудиторы A+C", False,
+        items.append(PhaseItem(7, "Независимые аудиторы A+B+C", False,
                                "нет запусков ни A, ни C"))
 
     # --- 8. Analyzer: Фаза 1 (blind)
@@ -3489,6 +3595,7 @@ PROMPT_PHASE_MAP: dict[str, int] = {
     "voice-work": 2,
     "translate-edit": 3,
     "semantic-audit-a": 7,
+    "semantic-audit-b": 7,
     "pragmatic-c": 7,
     "analyzer-phase1": 8,
     "analyzer-phase2": 9,
@@ -3970,7 +4077,7 @@ def self_test_sma() -> int:
     expected_prompt_ids = [
         "first-launch", "continue", "port-part", "translate-edit", "voice-work",
         "full-audit", "grammar-audit", "style-audit", "humanizer",
-        "resolve-decisions", "semantic-audit-a",
+        "resolve-decisions", "semantic-audit-a", "semantic-audit-b",
         "pragmatic-c", "analyzer-phase1", "analyzer-phase2", "encoding-check",
     ]
     expected_action_ids = [
@@ -4063,11 +4170,11 @@ def self_test_sma() -> int:
           any(not it.done for it in ch_items))
     expected_chapter_prompts = {
         "translate-edit", "full-audit", "grammar-audit", "style-audit",
-        "humanizer", "encoding-check", "semantic-audit-a",
+        "humanizer", "encoding-check", "semantic-audit-a", "semantic-audit-b",
         "pragmatic-c",
         "analyzer-phase1", "analyzer-phase2",
     }
-    check("Охват главы: CHAPTER_SCOPE_PROMPTS = 10 проверочных режимов",
+    check("Охват главы: CHAPTER_SCOPE_PROMPTS = 11 проверочных режимов",
           set(CHAPTER_SCOPE_PROMPTS) == expected_chapter_prompts
           and set(CHAPTER_SCOPE_PROMPTS) <= set(prompt_ids),
           ", ".join(sorted(CHAPTER_SCOPE_PROMPTS)))
@@ -4084,8 +4191,8 @@ def self_test_sma() -> int:
 
     ch_scope_texts = {p.id: generate_prompt(p, ch3c) for p in PROMPTS
                       if p.id in CHAPTER_SCOPE_PROMPTS}
-    check("Охват главы: все 10 проверочных промптов генерируются",
-          len(ch_scope_texts) == 10
+    check("Охват главы: все 11 проверочных промптов генерируются",
+          len(ch_scope_texts) == 11
           and all(t for t in ch_scope_texts.values()),
           ", ".join(k for k, v in ch_scope_texts.items() if not v))
     check("Охват главы: каждый промпт называет охват «вся глава»",
@@ -4093,13 +4200,14 @@ def self_test_sma() -> int:
           ", ".join(k for k, t in ch_scope_texts.items()
                     if "вся глава" not in t.lower()))
     plain_ids = expected_chapter_prompts - {"semantic-audit-a",
+                                             "semantic-audit-b",
                                              "pragmatic-c", "analyzer-phase1",
                                              "analyzer-phase2"}
     check("Охват главы: обычные промпты несут блок ОХВАТ",
           all("ОХВАТ ЭТОГО ЗАДАНИЯ" in ch_scope_texts[k] for k in plain_ids),
           ", ".join(k for k in plain_ids
                     if "ОХВАТ ЭТОГО ЗАДАНИЯ" not in ch_scope_texts[k]))
-    sma_ids = {"pragmatic-c", "analyzer-phase1", "analyzer-phase2"}
+    sma_ids = {"semantic-audit-b", "pragmatic-c", "analyzer-phase1", "analyzer-phase2"}
     check("Охват главы: SMA-промпты ссылаются на все каталоги главы",
           all(f"WORKFLOW/reports/sma/ch3/{CH_SCOPE_SMA_UNIT}" in ch_scope_texts[k]
               for k in sma_ids),
@@ -4115,28 +4223,28 @@ def self_test_sma() -> int:
               for phrase in ("в отчётах всех частей",)))
     check("Охват главы: JSON SMA использует part_key ch3/*",
           all('"part": "ch3/*"' in ch_scope_texts[k]
-              for k in ("semantic-audit-a",
+              for k in ("semantic-audit-a", "semantic-audit-b",
                         "pragmatic-c", "analyzer-phase1",
                         "analyzer-phase2")))
     check("Охват главы: находки обязаны назвать script-файл (поле file)",
           all('"file"' in ch_scope_texts[k]
-              for k in ("semantic-audit-a",
+              for k in ("semantic-audit-a", "semantic-audit-b",
                         "pragmatic-c", "analyzer-phase1",
                         "analyzer-phase2")))
     part_texts = {p.id: generate_prompt(p, ch3p) for p in PROMPTS
                   if p.id in CHAPTER_SCOPE_PROMPTS}
     check("Охват «часть»: JSON SMA даёт part_id части, а не ch<N>/*",
           all('"part": "ch3_2"' in part_texts[k]
-              for k in ("semantic-audit-a",
+              for k in ("semantic-audit-a", "semantic-audit-b",
                         "pragmatic-c", "analyzer-phase1",
                         "analyzer-phase2")),
-          ", ".join(k for k in ("semantic-audit-a",
+          ", ".join(k for k in ("semantic-audit-a", "semantic-audit-b",
                                 "pragmatic-c", "analyzer-phase1",
                                 "analyzer-phase2")
                     if '"part": "ch3_2"' not in part_texts[k]))
     check("Охват «часть»: поле file в JSON не навязывается",
           all('"file"' not in part_texts[k]
-              for k in ("semantic-audit-a",
+              for k in ("semantic-audit-a", "semantic-audit-b",
                         "pragmatic-c", "analyzer-phase1",
                         "analyzer-phase2")))
 
@@ -4231,15 +4339,15 @@ def self_test_sma() -> int:
           and "выносить финальные статусы" in phase1)
 
     phase2 = texts["analyzer-phase2"]
-    check("Фаза 2: содержит inputs a_runs/c_runs/precheck",
+    check("Фаза 2: содержит inputs a_runs/b_runs/c_runs/precheck",
           all(marker in phase2
-              for marker in ('"a_runs"', '"c_runs"', "precheck")))
+              for marker in ("a_runs:", "b_runs:", "c_runs:", "precheck:")))
     check("Фаза 2: все четыре статуса кандидата",
           all(marker in phase2 for marker in
               ("CONFIRMED_ERROR", "DISPUTED", "FALSE_POSITIVE", "OPTIONAL")))
     check("Фаза 2: запрет majority vote", "majority" in phase2)
-    check("Фаза 2: два режима (A + C и A + B + C)",
-          "A + C" in phase2 and "A + B + C" in phase2)
+    check("Фаза 2: три режима (A, A + B и A + B + C)",
+          all(marker in phase2 for marker in ("A + B", "A + B + C")))
     check("Фаза 2: путь результата в analysis/ этой части",
           phase2.count(f"{ch.sma_rel}/analysis/") >= 1)
 
@@ -4256,6 +4364,14 @@ def self_test_sma() -> int:
     check("Аудит A: не ссылается на результаты других аудиторов/Analyzer",
           f"{ch.sma_rel}/c/" not in a_text
           and f"{ch.sma_rel}/analysis/" not in a_text)
+
+    b_text = texts["semantic-audit-b"]
+    check("Аудит B: своя роль и свой каталог результата",
+          "Semantic Auditor B" in b_text and f"{ch.sma_rel}/b/" in b_text)
+    check("Аудит B: не ссылается на результаты других аудиторов/Analyzer",
+          f"{ch.sma_rel}/a/" not in b_text
+          and f"{ch.sma_rel}/c/" not in b_text
+          and f"{ch.sma_rel}/analysis/" not in b_text)
 
     say()
     say("  SELF-TEST (dry-run, файлы не изменялись)")

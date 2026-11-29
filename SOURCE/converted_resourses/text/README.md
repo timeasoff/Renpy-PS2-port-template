@@ -1,3 +1,3 @@
 Декодированный текст
 
-Сюда входят: chapters, events, scripts
+Сюда входят: chapters, events_full, scripts

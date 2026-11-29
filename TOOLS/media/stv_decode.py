@@ -9,7 +9,7 @@ Caveat: ffmpeg's VAG demuxer writes a corrupt sample_rate (201326592) in the
 WAV header; we rewrite it to 22050 Hz mono (PS2 voice spec).
 
 Usage:
-  python TOOLS/media/stv_decode.py <id|file> [--out FILE] [--play]
+  python TOOLS/media/stv_decode.py <id|file> [--out FILE]
   python TOOLS/media/stv_decode.py --batch <id1> <id2> <id3> --outdir DIR
 """
 import subprocess, sys, os, wave, argparse, glob

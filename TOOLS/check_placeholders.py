@@ -7,7 +7,7 @@
 - TODO, FIXME, XXX комментарии
 - Пустые строки перевода (old "..." new "")
 - Незаполненные filename в image_id_map.csv
-- Отсутствующие файлы изображений/звуков
+- Пустые `new` и незаполненный `filename` в справочнике id
 
 Запуск:
     python TOOLS/check_placeholders.py [--chapter ЦЕЛЬ] [--verbose]

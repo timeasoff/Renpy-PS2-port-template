@@ -391,7 +391,7 @@ renpy_gui_smoke shot           # Xvfb + запуск игры + скриншот
 audio_converter                # дорожки источника → каталог голосов: check / convert / scan
 build_image_id_map             # пересборка справочника id картинок
 replace_bg_placeholders        # замена заглушек id(K) (по умолчанию dry-run)
-agent_workflow                 # меню промптов/действий (--list); промпт субагента: --prompt <id> --unit ЦЕЛЬ --out <файл>
+agent_workflow                 # меню промптов/действий (--list); промпт субагента: --prompt <id> --chapter <N>[_M] [--scope part|chapter] --out <файл>
 
 # Доска задач оркестратора (скилл task-orchestrator; состояние — в git):
 task_board status              # ПЕРВЫЙ ШАГ сессии: что уже в работе
@@ -405,7 +405,7 @@ check_typography --chapter <N> --lang ru  # типографика: «…» не
                                      # скобки-мысли; langs ru|en|ja; скоуп RU по главе
 check_placeholders --chapter <N>     # id(K)-заглушки, TODO, пустые new "", filename
 check_assets --chapter <N>           # .ogg/.png/звуки на месте + статистика по главе
-omission_precheck --unit <unit>      # детерминированный pre-check пропусков JA→EN→RU
+omission_precheck --chapter <N>_<M>  # детерминированный pre-check пропусков JA→EN→RU
 output_util                          # общий безопасный вывод (cp1251), лимит печати
 ```
 

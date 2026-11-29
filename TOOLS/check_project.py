@@ -422,9 +422,12 @@ def main():
             if nums:
                 ph_hits.append((rel(path), i, nums))
     ph_total = sum(len(_n) for _f, _i, _n in ph_hits)
-    if not os.path.isfile(IMAGE_MAP) and ph_total:
+    if ph_total and not os.path.isfile(IMAGE_MAP):
         errors.append("E9 WORKFLOW/references/image_id_map.csv missing but %d "
                       "placeholder(s) id(K) in use" % ph_total)
+    elif ph_total and not map_ids:
+        errors.append("E9 WORKFLOW/references/image_id_map.csv has no data rows "
+                      "but %d placeholder(s) id(K) in use" % ph_total)
     for f, i, nums in ph_hits:
         for num in nums:
             if map_ids and num not in map_ids:

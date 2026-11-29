@@ -227,6 +227,9 @@ class RenPySyntaxChecker:
             if not lang_dir.is_dir():
                 continue
             for rpy_file in lang_dir.rglob("*.rpy"):
+                # common.rpy из документации Ren'Py — read-only, в проверках исключён.
+                if rpy_file.name == "common.rpy":
+                    continue
                 self.check_file(rpy_file)
 
     def run(self, chapter: Optional[str] = None) -> CheckResult:

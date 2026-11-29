@@ -88,10 +88,13 @@ class AssetChecker:
             return
 
         with open(map_file, "r", encoding="utf-8-sig") as f:
-            reader = csv.DictReader(f)
+            # Шапка справочника содержит #-комментарии — без их пропуска
+            # DictReader берёт комментарий за fieldnames и карта молча пуста.
+            lines = (line for line in f if not line.lstrip().startswith("#"))
+            reader = csv.DictReader(lines)
             for row in reader:
                 image_id = (row.get("image_id") or "").strip()
-                if image_id:
+                if image_id and image_id != "image_id":
                     self.image_map[image_id] = row
 
     def _load_voice_map(self) -> None:
@@ -101,11 +104,12 @@ class AssetChecker:
             return
 
         with open(map_file, "r", encoding="utf-8-sig") as f:
-            reader = csv.DictReader(f)
+            lines = (line for line in f if not line.lstrip().startswith("#"))
+            reader = csv.DictReader(lines)
             for row in reader:
                 voice_name = (row.get("voice_name") or "").strip()
                 voice_id = (row.get("voice_id") or "").strip()
-                if voice_name and voice_id and not voice_name.startswith("#"):
+                if voice_name and voice_id and voice_name != "voice_name":
                     self.voice_map[voice_name] = voice_id
 
     def _load_transcriptions(self) -> None:

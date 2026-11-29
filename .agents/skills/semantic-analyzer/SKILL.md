@@ -24,7 +24,7 @@ description: Смысловой анализатор (Analyzer) результа
 `<N>` — глава; `<unit>` — единица части: ведущие цифры имени файла части
 `script-ch<N>[_<M>].rpy`, либо `chapter` для охвата всей главы
 (конвенция `sma_dir` в `agent_workflow`). Генератор evidence —
-`omission_precheck --unit <цель>`.
+`omission_precheck --chapter <N>_<M>` (или `--chapter <N>` для всей главы).
 
 ## Целевая архитектура omission
 

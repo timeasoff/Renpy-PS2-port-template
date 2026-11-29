@@ -233,6 +233,11 @@ def main() -> int:
     root = Path(__file__).parent.parent
     # Ролевые примеры; фактические главы/части берутся из аргументов
     # или из профиля проекта (WORKFLOW/reports/project_profile.md).
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        safe_print("Использование: python TOOLS/targets.py <target> [target...]")
+        safe_print("Цель: <глава> | <глава>_<часть> | script-ch<N>_<M>.rpy | "
+                   "<путь> | <имя файла доп. главы>")
+        return 0
     args = sys.argv[1:] or ["<chapter>", "<chapter>_<part>",
                             "script-ch<chapter>_<part>.rpy", "extra", "<name>"]
     for a in args:

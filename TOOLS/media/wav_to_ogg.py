@@ -4,7 +4,7 @@
 
 Без аргументов: берёт все sfx_<ID>.wav из SOURCE/unused_resourses/sfx и
 пишет sfx_<ID>.ogg в RENPY_GAME/game/audio/sfx рабочей игры. Уже существующие .ogg
-НЕ перезаписываются (рабочие звуки menu.ogg, blow.ogg и т.д. не трогаются).
+НЕ перезаписываются (уже используемые рабочие звуки не трогаются).
 
     python TOOLS/media/wav_to_ogg.py
 

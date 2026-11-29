@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Create missing .ogg for voices that have a manifest id but no audio file.
 
-Source: SOURCE/original_resources/VOICE_ID.BIN/VOICE_ID.BIN_%08X.STV (all 16192 present).
-Method: ffmpeg -f vag -> WAV (fix 22050Hz header) -> lowpass 3kHz -> ogg.
+Source: голосовые дорожки в зоне источника (путь и число дорожек — из профиля).
+Method: ffmpeg -f vag -> WAV (fix 22050Hz header) -> lowpass -> ogg.
 
 Usage:
-  python TOOLS/media/fix_missing_audio.py --dry
-  python TOOLS/media/fix_missing_audio.py --apply
+  python TOOLS/media/fix_missing_audio.py          # dry-run (по умолчанию)
+  python TOOLS/media/fix_missing_audio.py --apply  # записать недостающие .ogg
 """
 import subprocess, os, re, csv, wave, argparse, shutil
 
