@@ -372,6 +372,7 @@ detection ≠ classification ≠ investigation ≠ disposition (скилл `russ
 | `voice-workflow` | `[voice N]` → id → строка `voice` → манифест голосов → конвертер (`.ogg`), декодированные дорожки, таблица транскрипций, таблица говорящих, правило «идти по id, а не по тексту» |
 | `tl-en-ru` | EN-база в сценарии + `old/new` в `tl/{japanese,russian}`, бакеты, дословный `old`, правила `PROMTS.md` |
 | `assets` | BGM `t{K-1}`, политика SE, справочник id (генератор, заглушки `id(K)`, утилита подстановки), где лежат оригиналы PNG/STV, неиспользованные ресурсы (PNG→webp, WAV→ogg, переименование) |
+| `image-naming` | цепочка `SET → [SPRITE] → show_sprites`, PROVISIONAL-тег из символических полей, `id(K)` при отсутствии доказательств, переименование по карте (`rename_sprite_tags`) |
 | `project-checks` | автопроверки проекта + ручные пункты приёмки части |
 | `project-constraints` | ограничения: JA — канон, эталонные части, git vs медиа, кодировка, «не переписывать без нужды» |
 | `pragmatic-audit` | независимый прагматический аудитор C: речевой акт, подтекст, сила реплики, японские частицы |
@@ -408,6 +409,7 @@ renpy_gui_smoke shot           # Xvfb + запуск игры + скриншот
 audio_converter                # дорожки источника → каталог голосов: check / convert / scan
 build_image_id_map             # пересборка справочника id картинок
 replace_bg_placeholders        # замена заглушек id(K) (по умолчанию dry-run)
+rename_sprite_tags             # переименование тегов спрайтов по sprite_tag_map.csv (dry-run / --apply)
 agent_workflow                 # меню промптов/действий (--list); промпт субагента: --prompt <id> --chapter <N>[_M] [--scope part|chapter] --out <файл>
 
 # Доска задач оркестратора (скилл task-orchestrator; состояние — в git):

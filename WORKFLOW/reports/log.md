@@ -19,8 +19,11 @@
 информацию о содержимом спрайта. Служебные `出` / `消去` / `左`/`右`/`中` и сам
 `tagname` в тег не входят; выдумывать латинские коды и номера поз запрещено.
 **DISPOSITION.** `ACCEPTABLE ADAPTATION` / `PROVISIONAL`.
-**EDIT.** Правило добавлено в `AGENTS.md` §6, скилл `assets` и reference
-`renpy-examples/references/sprites_and_voice.md`.
+**EDIT.** Правило добавлено в `AGENTS.md` §6, скилл `assets`, скилл
+`image-naming` (с разбором цепочки `SET → [SPRITE] → show_sprites`) и reference
+`renpy-examples/references/sprites_and_voice.md`. Для переименования добавлен
+`TOOLS/rename_sprite_tags.py` — только по явной карте
+`WORKFLOW/references/sprite_tag_map.csv`, dry-run по умолчанию.
 **RECHECK.** Проверка id-карты (E9/E10/W6) не должна требовать канонического
 имени, пока `filename` пуст; тег не считается «именем на глазок».
 **RECORD.** После заполнения справочника тег заменяется каноническим именем

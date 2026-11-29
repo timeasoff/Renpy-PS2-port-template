@@ -1,0 +1,6 @@
+# Карта переименования тегов спрайтов. Заполняется агентом/человеком из source.
+# Колонки: file,old,new,source,notes
+# file — путь относительно RENPY_GAME/game (tl/ не трогается);
+# old — точный тег в кавычках в .rpy; new — доказаное имя;
+# source — откуда взято соответствие; notes — PROVISIONAL / решение.
+file,old,new,source,notes

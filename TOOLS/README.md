@@ -22,7 +22,7 @@ TOOLS/
 |---|---|---|
 | Статические проверки | `check_project`, `check_assets`, `check_placeholders`, `check_renpy_syntax`, `check_typography`, `check_voice_transcriptions` | коды E/W/I, переводимые строки, id(K), синтаксис, типографика, голосовые пары |
 | Сверка смысла | `omission_precheck` | детерминированный pre-check пропусков JA → EN → RU (evidence, не вердикт) |
-| Справочники id | `build_image_id_map`, `replace_bg_placeholders` | собрать `image id → имя` из источника и подставить имена вместо `id(K)` |
+| Справочники id | `build_image_id_map`, `replace_bg_placeholders`, `rename_sprite_tags` | собрать `image id → имя` из источника, подставить имена вместо `id(K)`, переименовать теги спрайтов по явной карте (`sprite_tag_map.csv`, dry-run по умолчанию) |
 | Оркестрация | `targets`, `task_board`, `chapter_pipeline` | резолв целей, доска задач, фазы чек-листа |
 | Run'ы SDK | `renpy_gui_smoke`, `renpy_noop_editor` | compile/lint/screenshot через headless Ren'Py, подавление редактора traceback |
 | Общий вывод | `output_util` | безопасный вывод в cp1251-консоль, лимит печати |
