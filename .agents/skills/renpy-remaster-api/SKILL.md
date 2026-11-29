@@ -191,7 +191,8 @@ label si_room_ch1_3:
 
 Примеры по каждому оператору — в скилле `porting-examples`:
 `references/` (пояснения к `*_fx`, `overlay_screen`, `sprites_and_voice`,
-`menu_and_sympathy`, `sprite_choice`, `portrait_choice`) и `full_port/`
+`menu_and_sympathy`, `sympathy_and_tundere`, `labels_and_jumps`, `sprite_choice`,
+`portrait_choice`) и `full_port/`
 (целые `script-ch0.rpy` и `script-ch1_1..10.rpy` эталонного порта).
 
 ### CG и спрайты — первый CG через `fade_fx`

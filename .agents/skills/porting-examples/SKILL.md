@@ -34,7 +34,9 @@ JA — это недостаток порта, а не «особенность 
 - `references/fx_effects.md` — все `*_fx`: смена фона, CG-серия, музыка, вспышка, тряска.
 - `references/overlay_screen.md` — карточки/титры и уникальный `K`; антипаттерн «на каждый фон».
 - `references/sprites_and_voice.md` — `show_sprites`, `voice` и порядок строк.
-- `references/menu_and_sympathy.md` — `menu:` + результат ветки + `update_sympathy`.
+- `references/menu_and_sympathy.md` — `menu:` и результат ветки.
+- `references/sympathy_and_tundere.md` — `update_sympathy`, отдельная шкала `tndl`, гейты доп. сцен.
+- `references/labels_and_jumps.md` — лейблы частей, `jump`, `return`, `extra scenes:`.
 - `references/sprite_choice.md` — крупный выбор `【移動】`.
 - `references/portrait_choice.md` — крупный выбор `【デート】`.
 
