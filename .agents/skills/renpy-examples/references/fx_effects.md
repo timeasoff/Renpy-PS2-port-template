@@ -37,8 +37,51 @@
     stop music fadeout 1.0
 ```
 
+## `type="cg"` — только для CG, не для фона
+
+`type="cg"` указывают на изображения событий (`[EVENT_CG]`), которые ложатся
+**поверх** сцены. Фон, на фоне которого стоят спрайты персонажей (`[BG stage]`),
+передаётся без `type`: `$ fade_fx("yard_night", sprites=("ha 1 sad"))`.
+
+```renpy
+    $ dissolve_fx("l_s_forest", type="cg")          # CG-серия
+    $ fade_fx("yard_night", sprites=("ha 1 sad"))   # фон + спрайт, без type="cg"
+```
+
+## Чёрный и белый экран без смены сцены
+
+`fade_fx("black")` гасит картинку, **но диалог продолжается** — это не переход
+к новой сцене и не `jump`:
+
+```renpy
+    th "R-right, in situations like this, it's only polite to close your eyes like a gentleman."
+    $ fade_fx("black")
+    voice "ch1.8_k_007"
+    k "Oh my, what's wrong, Darling? Closing your eyes all of a sudden like that."
+```
+
+Белая вспышка — `flash_fx("white", duration=…)`; после неё можно убрать слой
+через `hide white` и показать CG:
+
+```renpy
+    voice "ch1.6_l_029"
+    l "Words are useless!!"
+    $ flash_fx("white", duration=1)
+    pause(0.5)
+    play sound blow_2
+    pause(1)
+    voice "ch1.6_s_029"
+    s "Gwaaah!!"
+    $ flash_fx("sky", type="cg")
+    hide white
+    voice "ch1.6_t_004"
+    t "The damage is extensive..."
+```
+
 Правила для агента:
 - `new_music` — музыка вместе со сменой сцены; отдельный `play music t{K-1}`
   допустим, когда музыку меняют без `*_fx` (начало части, гейт, выбор);
-- `type="cg"` отличает CG от фона — без него изображение уйдёт в слой фона;
+- `type="cg"` — только для CG-событий; фон со спрайтами идёт без него;
+- `fade_fx("black")` / `flash_fx("white")` — затемнение/вспышка без смены локации,
+  диалог после них продолжается; `hide white` убирает слой вспышки;
 - если вызов `*_fx` отсутствует в части, где в JA есть `[BG]`/`[EVENT_CG]` — это пропуск.
