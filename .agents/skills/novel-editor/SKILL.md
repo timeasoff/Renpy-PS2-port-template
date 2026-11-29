@@ -22,7 +22,7 @@ description: Главная роль и рабочий процесс: порт 
   `voice`, `*_fx`, `show_sprites`, `menu`/`*_choice`, `jump`, `update_sympathy`.
 * `tl/japanese/<bucket>.rpy` (бакет JA) — `old "EN"` / `new "JA"`;
   `tl/russian/<bucket>.rpy` (бакет RU) — `old "EN"` / `new "RU"`. Бакеты
-  плоские: `dialogs`, `thoughs`, `choises`, `common`, `overlays`,
+  плоские: `dialogs`, `thoughts`, `choices`, `common`, `overlays`,
   `characters`, `options`, `screens` (AGENTS.md, §6).
 * `dictionary.md` — канон имён/терминов (скилл `terminology-dictionary`);
   `addresses.md` — формы обращений (скилл `forms-of-address`). Перечитываются

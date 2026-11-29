@@ -25,7 +25,7 @@ tl/russian/<bucket>.rpy          ← translate russian strings:  old "EN" / new 
 журнал решений                   ← дозапись решений/сомнений (не переписывание)
 ```
 
-Бакеты `tl/` плоские: `dialogs`, `thoughs`, `choises`, `common`, `overlays`,
+Бакеты `tl/` плоские: `dialogs`, `thoughts`, `choices`, `common`, `overlays`,
 `characters`, `options`, `screens` (AGENTS.md, §6). Тройка файлов «сценарий +
 оба tl» правится **синхронно**: у каждой новой EN-строки в тот же проход
 появляются пары `old/new` и в `tl/japanese`, и в `tl/russian`.

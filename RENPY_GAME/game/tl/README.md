@@ -2,7 +2,7 @@
 английская строка.
 
 `old` = дословная строка EN-сценария, `new` = JA или RU. Бакеты плоские:
-dialogs, thoughs, choises, common, overlays, characters, options, screens.
+dialogs, thoughts, choices, common, overlays, characters, options, screens.
 Одинаковый `old` не должен встречаться дважды — иначе перевод применяется
 молча не туда.
 

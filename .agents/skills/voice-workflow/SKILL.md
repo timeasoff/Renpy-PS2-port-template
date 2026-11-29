@@ -196,7 +196,7 @@ define th = Character(None, what_italic=True, …, window_style='thought_window'
    `tl/japanese/characters.rpy` **и** `tl/russian/characters.rpy`.
 4. Если персонаж участвует в выборах (`portrait_choice`/`sprite_choice`) — завести
    запись в реестр `char_data`: `name`, опционально `color`, `description`,
-   `portrait_choise` (путь к портрету), `sprite_choise` (тег image).
+   `portrait_choice` (путь к портрету), `sprite_choice` (тег image).
 5. «???» до узнавания персонажа → отдельный `unk_*` с цветом персонажа.
 6. Записать решение в журнал решений, если код/имя выбирался наугад (статус
    `PROVISIONAL`, пока не подтверждён владельцем).

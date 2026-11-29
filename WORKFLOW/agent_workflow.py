@@ -153,7 +153,7 @@ def _number_glob(numbers: list[int]) -> str:
 
 # Плоские бакеты tl/ (AGENTS.md, раздел 6).
 TL_LANGS = ("japanese", "russian")
-TL_BUCKETS = ("dialogs", "thoughs", "choises", "common",
+TL_BUCKETS = ("dialogs", "thoughts", "choices", "common",
               "overlays", "characters", "options", "screens")
 
 # Реальные инструменты проекта (TOOLS/).

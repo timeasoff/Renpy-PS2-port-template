@@ -129,17 +129,17 @@ call overlay_screen("<bg>", "Chapter …") from _call_overlay_screen_K
 
 ```renpy
 # мелкий выбор (【選択肢】)
-$ choise_result = None
+$ choice_result = None
 menu:
     "<вариант A>":
-        $ choise_result = "a"
+        $ choice_result = "a"
     "<вариант B>":
-        $ choise_result = "b"
+        $ choice_result = "b"
     "<вариант C>":
-        $ choise_result = "c"
-if choise_result == "a":
+        $ choice_result = "c"
+if choice_result == "a":
     ...
-elif choise_result == "b":
+elif choice_result == "b":
     ## симпатия не меняется
     ...
 else:

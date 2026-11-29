@@ -18,21 +18,21 @@ define th = Character(None,
 # Реестр сущностей для portrait/sprite choice.
 # Пустые значения — явное «нет зарегистрированного ассета», а не догадка;
 # имя ассета заполняется только по справочнику image id → имя.
-# Ключ "choise" — конвенция проекта (не исправлять на "choice").
+# Ключи `portrait_choice` / `sprite_choice` — нормальные имена проекта.
 define char_data = {
     "saito": {
         "name": "Saito", "color": "#3874a3",
         "description": "Пример: JA-имя speaking role; voice-диапазон — из профиля проекта.",
-        "portrait_choise": "", "sprite_choise": "",
+        "portrait_choice": "", "sprite_choice": "",
     },
     "louise": {
         "name": "Louise", "color": "#fd7589",
         "description": "Пример: JA-имя speaking role; voice-диапазон — из профиля проекта.",
-        "portrait_choise": "", "sprite_choise": "",
+        "portrait_choice": "", "sprite_choice": "",
     },
     "thoughts": {
         "name": "Thoughts", "color": "#3874a3",
         "description": "Мысли (в скобках / без name box), не DISPNAME.",
-        "portrait_choise": "", "sprite_choise": "",
+        "portrait_choice": "", "sprite_choice": "",
     },
 }

@@ -1,5 +1,5 @@
 # ============================================================================
-#  portrait_choises.rpy
+#  portrait_choices.rpy
 # ----------------------------------------------------------------------------
 #  Два экрана выбора (screen), заменяющие обычный menu:
 #
@@ -159,7 +159,7 @@ init python:
         key = ch.get("char")
         if not key:
             return None
-        return char_data.get(key, {}).get("sprite_choise")
+        return char_data.get(key, {}).get("sprite_choice")
 
     def _choice_cut_to_black():
         # Жёстко (без плавного затухания) убираем ВСЁ с экрана и показываем
@@ -285,7 +285,7 @@ screen portrait_choice_screen(choices, background, bg_position="center"):
                 at _pc_portrait_focus
 
                 # Портрет вписан в карточку - не растягивается на весь экран
-                add data.get("portrait_choise", "gui/system/portraits/choises/placeholder.webp"):
+                add data.get("portrait_choice", "gui/system/portraits/choices/placeholder.webp"):
                     fit "cover"
                     xysize (PORTRAIT_W, PORTRAIT_H)
 
