@@ -1128,11 +1128,12 @@ def project_context(ch: Chapter) -> str:
 
 ПРОВЕРКИ, СПРАВОЧНИКИ И ГЛАВНЫЕ ФАЙЛЫ:
   python TOOLS/check_project.py       -> WORKFLOW/reports/check_project.md (E1-E10, W1-W6, I1)
-  {PS2_TO_RENPY_CSV}   (карта событий PS2 -> Ren'Py)
+  {PS2_TO_RENPY_CSV}   (карта событий PS2 -> Ren'Py; если файл ещё не создан —
+                       уточнять по source и скиллу renpy-remaster-api)
   {IMAGE_MAP_CSV}  (справочник image id; заполняется пользователем)
-  dictionary.md      (канон имён, названий, терминов, заклинаний)
-  addresses.md       (формы обращений к персонажам)
-  game/PROMTS.md     (правила перевода: 3 варианта, "-сан", троеточие, кавычки)
+  TRANSLATION/dictionary.md  (канон имён, названий, терминов, заклинаний)
+  TRANSLATION/addresses.md   (формы обращений к персонажам)
+  RENPY_GAME/game/PROMTS.md     (правила перевода: 3 варианта, "-сан", троеточие, кавычки)
   transcriptions_ja_ru.csv, RENPY_GAME/game/audio/voices/, RENPY_GAME/game/characters.rpy  (голоса)
 
 ОБЯЗАТЕЛЬНЫЕ ДОКУМЕНТЫ (читай перед работой и применяй при любых решениях):
@@ -1141,7 +1142,7 @@ def project_context(ch: Chapter) -> str:
   AGENTS.md - раздел 3 (единица работы и резка), 4 (порядок работы),
     5 (правила, жизненный цикл сигнала, неопределённость), 6 (инфраструктура),
     7 (скиллы и порядок слоёв), 8 (отчёты), 9 (чек-лист приёмки части).
-  dictionary.md, addresses.md, game/PROMTS.md.
+  TRANSLATION/dictionary.md, TRANSLATION/addresses.md, RENPY_GAME/game/PROMTS.md.
   Скиллы: .agents/skills/<name>/SKILL.md (названия - в AGENTS.md, раздел 7).
 
 ИЕРАРХИЯ ИСТОЧНИКОВ
@@ -1491,7 +1492,7 @@ def prompt_first_launch(ch: Chapter) -> str:
 ПОДГОТОВИТЕЛЬНЫЙ ЭТАП (выполни в ЭТОМ же запуске, без остановки):
 1. Прочитай AGENTS.md целиком (разделы 3, 4, 5, 7, 8, 9).
 2. Прочитай скиллы ps2-source, project-constraints, renpy-remaster-api,
-   project-checks; перечитай dictionary.md, addresses.md, game/PROMTS.md.
+   project-checks; перечитай TRANSLATION/dictionary.md, TRANSLATION/addresses.md, RENPY_GAME/game/PROMTS.md.
 3. Прочитай ВСЮ главу источника: {ch.source_chapter_glob} целиком, затем
    {ch.source_events_glob} (точные set/next/selectItem/dateItem);
    статистика - SOURCE/decoded_resources/chapter_stats.json (ключ "{ch.stats_key}").
@@ -1560,14 +1561,15 @@ def prompt_port_part(ch: Chapter) -> str:
    a) события -> игровые вызовы: [BG]/[EVENT_CG] -> фон/CG-событие,
       [SPRITE] -> show_sprites, [BGM play=+K] -> t{{K-1}} (никогда по
       названию!), [SE] -> точечный перенос по assets, [LAYER] -> flash_fx
-      или переход по образцу глав 0/1; соответствие - WORKFLOW/references/ps2_to_renpy.csv
-      и скилл renpy-remaster-api; образцы - RENPY_GAME/game/chapters/0 и RENPY_GAME/game/chapters/1;
+      или переход по образцу из профиля проекта; соответствие — таблица
+      соответствий PS2 → Ren'Py (WORKFLOW/references/ps2_to_renpy.csv, если создана)
+      и скилл renpy-remaster-api; образцы — утверждённые эталонные части из профиля <PROJECT>;
    b) title-карточки -> call overlay_screen(...) с новым уникальным K;
    c) voice: [voice N] -> id -> .STV -> .ogg -> имя -> строка voice "..."
       (скилл voice-workflow; имя - по номеру части: часть 1 - ch<N>_<spk>_<NNN>.ogg,
       части 2+ - ch<N>.<M>_<spk>_<NNN>.ogg);
    d) реплика EN: пишется из JA прямо в .rpy (готового EN нет); правила -
-      game/PROMTS.md и скилл tl-en-ru; мысли остаются мыслями, реплики -
+      RENPY_GAME/game/PROMTS.md и скилл tl-en-ru; мысли остаются мыслями, реплики -
       репликами;
    e) menu / *_choice (portrait_choice, sprite_choice), симпатия -
       update_sympathy(N, char_key="...");
@@ -1602,7 +1604,7 @@ def prompt_translate_edit(ch: Chapter) -> str:
 1. Определи объём: строки сценария без пары old/new в каждом языке
    (python TOOLS/check_project.py; E4 - нет в japanese, E5 - нет в russian;
    отчёт - WORKFLOW/reports/check_project.md).
-2. Перевод по скиллу tl-en-ru и game/PROMTS.md: old дословно равен строке
+2. Перевод по скиллу tl-en-ru и RENPY_GAME/game/PROMTS.md: old дословно равен строке
    сценария, new - перевод по правилам (варианты, "-сан", троеточие, кавычки,
    мысли), бакеты плоские, оба языка обязательны.
 3. Сверка смысла JA -> EN и JA -> RU построчно (JA - арбитр): пропуски,
@@ -1657,7 +1659,7 @@ def prompt_full_audit(ch: Chapter) -> str:
 Проведи полный аудит по слоям (порядок обязателен):
 0. Перечитай AGENTS.md, раздел 5 (жизненный цикл сигнала, неопределённость),
    раздел 8 (отчёт) и раздел 9 (чек-лист); dictionary.md, addresses.md,
-   game/PROMTS.md; скилл project-checks.
+   RENPY_GAME/game/PROMTS.md; скилл project-checks.
 1. СМЫСЛОВАЯ СВЕРКА JA -> EN и JA -> RU: построчно по файлам {scope_area(ch)}
    и русским бакетам против {ch.source_chapter_glob} (аргументы событий -
    {ch.source_events_glob}). Ищи пропуски, добавления, смысловые сдвиги,
@@ -2548,7 +2550,7 @@ PROMPTS: list[PromptInfo] = [
         "События -> voice -> реплика EN -> menu/choice -> jump + оба tl",
         """
         Основной режим портирования: события PS2 переносятся в игровые
-        вызовы по справочнику соответствий и образцу глав 0/1, голоса
+        вызовы по справочнику соответствий и эталонным частям из профиля проекта, голоса
         идут по id, EN-база пишется из JA прямо в скрипт, параллельно
         добавляются old/new в оба языка, в конце - jump, автопроверка и
         отчёт части. Аргументы событий берутся только из источника.

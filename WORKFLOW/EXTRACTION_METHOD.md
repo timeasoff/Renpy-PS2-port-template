@@ -184,6 +184,10 @@ python TOOLS\<...>\build_ps2_source.py   # chapters/, events_full/, all_dialogue
 python TOOLS\<...>\verify_extraction.py  # WORKFLOW/reports/extraction/verify.md -> ALL CHECKS PASSED
 ```
 
+`<...>` — подстановка: конкретные утилиты извлечения поставляются вместе с
+конкретным проектом/архивом, в универсальном шаблоне их нет. Имена и аргументы
+берутся из профиля `<PROJECT>` и плана проекта.
+
 Опционально: утилита восстановления сырых потоков пишет их в
 `WORKFLOW/reports/extraction/` для ручной проверки. Журнал опробованных
 гипотез — `WORKFLOW/reports/extraction/re_header.md` (идентификатор гипотезы,
