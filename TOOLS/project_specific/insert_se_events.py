@@ -21,8 +21,8 @@
 Исходники SOURCE/decoded_resources/ и уже существующие звуки RENPY_GAME/game/audio/ НЕ трогаются.
 
 Использование:
-    python TOOLS/media/insert_se_events.py            # применить
-    python TOOLS/media/insert_se_events.py --dry-run  # только посчитать
+    python TOOLS/project_specific/insert_se_events.py            # применить
+    python TOOLS/project_specific/insert_se_events.py --dry-run  # только посчитать
 """
 
 import argparse
@@ -30,7 +30,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = ROOT / "RENPY_GAME" / "game" / "chapters"
 DEFINITIONS = ROOT / "RENPY_GAME" / "game" / "definitions.rpy"
 REPORT = ROOT / "WORKFLOW" / "reports" / "sfx_insert.md"
@@ -138,7 +138,7 @@ def main():
             _old, tail = rest.split(DEF_END, 1)
             defs = head + tail.lstrip("\n")
         block = [DEF_BEGIN,
-                 "# Создано TOOLS/media/insert_se_events.py — не редактировать вручную.",
+                 "# Создано TOOLS/project_specific/insert_se_events.py — не редактировать вручную.",
                  "# Файлы: RENPY_GAME/game/audio/sfx/sfx_<ID>.ogg"]
         for sid in sorted(ids):
             block.append('define audio.sfx_%04d = "audio/sfx/sfx_%04d.ogg"' % (sid, sid))

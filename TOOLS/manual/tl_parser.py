@@ -25,7 +25,7 @@ def find_project_root() -> Path:
 
 PROJECT_ROOT = find_project_root()
 DEFAULT_TL_DIR = PROJECT_ROOT / "RENPY_GAME" / "game" / "tl"
-DEFAULT_REVERSE_DIR = PROJECT_ROOT / "TOOLS" / "reversed"
+DEFAULT_REVERSE_DIR = PROJECT_ROOT / "TOOLS" / "manual" / "reversed"
 
 HEADER_RE = re.compile(
     r"^(?P<indent>[ \t]*)translate[ \t]+(?P<language>[A-Za-z0-9_-]+)[ \t]+strings[ \t]*:[ \t]*(?:#.*)?$"
@@ -453,7 +453,7 @@ def main() -> int:
             output = resolve_project_path(args.output)
         else:
             source_name = Path(args.file.replace("\\", "/")).stem
-            output = PROJECT_ROOT / "TOOLS" / "json" / f"{source_name}.json"
+            output = PROJECT_ROOT / "TOOLS" / "manual" / "json" / f"{source_name}.json"
 
         collect_json(
             file_argument=args.file,

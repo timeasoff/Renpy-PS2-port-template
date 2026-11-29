@@ -6,9 +6,9 @@ the resulting ogg has ~3x normal zero-crossing rate (static/stutter) and is
 truncated. ffmpeg's Sony PS2 VAG decoder handles these correctly.
 
 Usage:
-  python TOOLS/media/fix_broken_voices.py scan [--limit N]   # list broken ogg
-  python TOOLS/media/fix_broken_voices.py fix --apply        # rewrite ogg via VAG
-  python TOOLS/media/fix_broken_voices.py fix --dry          # list what would change
+  python TOOLS/project_specific/fix_broken_voices.py scan [--limit N]   # list broken ogg
+  python TOOLS/project_specific/fix_broken_voices.py fix --apply        # rewrite ogg via VAG
+  python TOOLS/project_specific/fix_broken_voices.py fix --dry          # list what would change
 
 Pipeline per voice:
   STV id -> ffmpeg -f vag -> raw wav (bad sample-rate header) -> wave rewrite 22050 mono -> ogg
@@ -16,7 +16,7 @@ Nothing is committed: RENPY_GAME/game/audio is a media junction (outside git).
 """
 import subprocess, sys, os, re, csv, wave, argparse, shutil
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 VOICES = os.path.join(ROOT, 'RENPY_GAME/game/audio/voices')
 STV = os.path.join(ROOT, 'SOURCE/original_resources/VOICE_ID.BIN')
 MANIFEST = os.path.join(ROOT, 'WORKFLOW/references/voice_id_map.csv')

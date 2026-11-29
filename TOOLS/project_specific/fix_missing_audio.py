@@ -5,12 +5,12 @@ Source: голосовые дорожки в зоне источника (пут
 Method: ffmpeg -f vag -> WAV (fix 22050Hz header) -> lowpass -> ogg.
 
 Usage:
-  python TOOLS/media/fix_missing_audio.py          # dry-run (по умолчанию)
-  python TOOLS/media/fix_missing_audio.py --apply  # записать недостающие .ogg
+  python TOOLS/project_specific/fix_missing_audio.py          # dry-run (по умолчанию)
+  python TOOLS/project_specific/fix_missing_audio.py --apply  # записать недостающие .ogg
 """
 import subprocess, os, re, csv, wave, argparse, shutil
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 VOICES = os.path.join(ROOT, 'RENPY_GAME/game/audio/voices')
 STV = os.path.join(ROOT, 'SOURCE/original_resources/VOICE_ID.BIN')
 MANIFEST = os.path.join(ROOT, 'WORKFLOW/references/voice_id_map.csv')

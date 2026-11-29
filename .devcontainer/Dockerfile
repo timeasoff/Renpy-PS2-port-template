@@ -70,7 +70,7 @@ RUN printf '%s\n' \
     && chmod +x /usr/local/bin/renpy
 
 # Python helpers: soundfile for TOOLS/media/audio_converter.py,
-# Pillow for TOOLS/media/prepare_sprite_webp.py (Lanczos -> WebP).
+# Pillow for TOOLS/project_specific/prepare_sprite_webp.py (Lanczos -> WebP).
 RUN pip install --no-cache-dir soundfile Pillow
 
 # Install the pinned OpenCode version. curl is installed in the system

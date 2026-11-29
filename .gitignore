@@ -14,6 +14,9 @@ __pycache__/
 *.pyc
 # декодер собирается из исходников
 /TOOLS/media/psx_adpcm.exe
+/TOOLS/project_specific/psx_adpcm.exe
+/TOOLS/manual/json/
+/TOOLS/manual/reversed/
 
 # --- Генерируемые Ren'Py-файлы ---
 *.rpyc

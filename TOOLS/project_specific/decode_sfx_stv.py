@@ -17,10 +17,10 @@
 Например SOUND_ID.BIN_<hex8>.STV -> sfx_<id>.wav.
 
 Использование:
-    python TOOLS/media/decode_sfx_stv.py             # декодировать всё
-    python TOOLS/media/decode_sfx_stv.py --ids <id1>,<id2> # только нужные ID
-    python TOOLS/media/decode_sfx_stv.py --dry-run   # посмотреть список
-    python TOOLS/media/decode_sfx_stv.py --src DIR --out DIR
+    python TOOLS/project_specific/decode_sfx_stv.py             # декодировать всё
+    python TOOLS/project_specific/decode_sfx_stv.py --ids <id1>,<id2> # только нужные ID
+    python TOOLS/project_specific/decode_sfx_stv.py --dry-run   # посмотреть список
+    python TOOLS/project_specific/decode_sfx_stv.py --src DIR --out DIR
 
 Требования: gcc (для сборки psx_adpcm.c) и Python 3.
 Отчёт: WORKFLOW/reports/sfx_decode.md
@@ -36,7 +36,7 @@ import subprocess
 import wave
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
 # Распакованные звуки: sounds_wav в шаблоне, sound в старых проектах.
 _src_root = ROOT / "SOURCE" / "decoded_resources"
