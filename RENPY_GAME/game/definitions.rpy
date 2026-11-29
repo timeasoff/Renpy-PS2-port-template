@@ -1,7 +1,7 @@
 # RENPY_GAME/game/definitions.rpy — реестр ресурсов проекта (шаблон).
 #
 # Здесь регистрируются ТОЛЬКО доказанные соответствия:
-#   - изображения: имя из справочника `image id → имя` (колонка filename);
+#   - изображения: обычными image-объявлениями с префиксом bg / cg;
 #     пока имя не доказано, в скриптах пишется заглушка id(K);
 #   - BGM: имя по правилу t{K-1} из [BGM play=+K] (правило — в профиле проекта);
 #   - SE: sfx_<id> по фактическим decoded-файлам источника.
@@ -32,6 +32,11 @@ init python:
 define audio.t2 = "audio/bgm/t2.ogg"
 
 # --- Примеры (раскомментируйте после доказательства соответствия) ---
+# image bg forest  = "bg/forest.webp"
+# image cg ha_sick = "cg/ha_sick.webp"
 # define audio.t1 = "audio/bgm/t1.ogg"
 # define audio.sfx_0001 = "audio/sfx/sfx_0001.ogg"
-# renpy.image("id(K)", "images/bg/<name>.webp")
+#
+# Пока соответствие id → файл не доказано, заглушку id(K) можно только
+# временно и через renpy.image("id(K)", ...): синтаксис `image` не допускает
+# скобок в имени. Как только имя доказано — замените на обычное `image bg/cg`.
