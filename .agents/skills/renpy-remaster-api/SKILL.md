@@ -189,9 +189,9 @@ label si_room_ch1_3:
 строк и выборов — это **недостаток порта**, а не «особенность игры». Проверяйте
 наличие этих операторов по образцу выше, а не только зелёный `check_project`.
 
-Полные рабочие фрагменты и чек-лист по каждому оператору — в скилле
-`porting-examples`: `references/znt1_ch0_ch1.md` и
-`references/source_index.md` (откуда примеры взяты и что не переносить).
+Полные рабочие фрагменты по каждому оператору — в скилле `porting-examples`,
+папка `references/` (`fx_effects.md`, `overlay_screen.md`, `sprites_and_voice.md`,
+`menu_and_sympathy.md`, `sprite_choice.md`, `portrait_choice.md`).
 
 ### CG и спрайты — первый CG через `fade_fx`
 
