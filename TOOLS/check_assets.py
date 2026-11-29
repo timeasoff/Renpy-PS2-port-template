@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Проверка ассетов для проекта ZnT1.
+Проверка ассетов для проекта <PROJECT>.
 
 Проверяет:
 - Наличие файлов изображений (BG, CG, спрайты) по image_id_map.csv
@@ -13,7 +13,7 @@
     python TOOLS/check_assets.py [--chapter ЦЕЛЬ] [--verbose]
 
 ЦЕЛЬ (см. TOOLS/targets.py):
-    2 | extra | 0 | 2_4b | 2_5* | script-ch2_5b.rpy | sp_l1 | RENPY_GAME/game/chapters/2/script-ch2_4b.rpy
+    <chapter> | extra | <chapter>_<part> | <chapter>_<part>* | script-ch<chapter>_<part>.rpy | <name> | RENPY_GAME/game/chapters/<chapter>/script-ch<chapter>_<part>.rpy
 """
 from __future__ import annotations
 
@@ -251,8 +251,8 @@ class AssetChecker:
     def run(self, chapter: Optional[str] = None) -> AssetResult:
         """Запустить проверки.
 
-        chapter — цель: номер главы ('2'), часть ('2_4b'), имя файла
-        ('script-ch2_5b.rpy', 'sp_l1'), папка ('extra'); None = весь проект.
+        chapter — цель: номер главы ('<chapter>'), часть ('<chapter>_<part>'), имя файла
+        ('script-ch<chapter>_<part>.rpy', '<name>'), папка ('extra'); None = весь проект.
         """
         if chapter is not None:
             try:
@@ -276,7 +276,7 @@ def main() -> int:
     ensure_safe_output()
     parser = argparse.ArgumentParser(description="Проверка ассетов")
     parser.add_argument("--chapter", type=str,
-                        help="Цель: 2 | extra | 2_4b | script-ch2_5b.rpy | sp_l1 (пусто = весь проект)")
+                        help="Цель: <chapter> | extra | <chapter>_<part> | script-ch<chapter>_<part>.rpy | <name> (пусто = весь проект)")
     parser.add_argument("--verbose", "-v", action="store_true", help="Подробный вывод")
     parser.add_argument("--no-report", action="store_true", help="Не писать отчёт")
     args = parser.parse_args()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ZnT1 remaster - project checks (skill: project-checks).
+Remaster template - project checks (skill: project-checks).
 
 Run:  python TOOLS/check_project.py [--chapter N] [--no-report]
 
@@ -57,7 +57,7 @@ CHAPTER_STATS = os.path.join(ROOT, "SOURCE", "converted_resourses", "chapter_sta
 IMAGE_MAP = os.path.join(ROOT, "WORKFLOW", "references", "image_id_map.csv")
 REPORT = os.path.join(ROOT, "WORKFLOW", "reports", "check_project.md")
 
-# Заглушка фонового/CG id в скриптах: id(1145) — пока filename в
+# Заглушка фонового/CG id в скриптах: id(K) — пока filename в
 # WORKFLOW/references/image_id_map.csv не заполнен (см. TOOLS/replace_bg_placeholders.py)
 PH_RE = re.compile(r"\bid\((\d+)\)")
 

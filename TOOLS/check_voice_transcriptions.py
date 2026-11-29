@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Проверка озвучки по transcriptions_ja_ru.csv для проекта ZnT1.
+Проверка озвучки по transcriptions_ja_ru.csv для проекта <PROJECT>.
 
 Проверяет:
 - Использование голосов из transcriptions_ja_ru.csv в скриптах
@@ -12,7 +12,7 @@
     python TOOLS/check_voice_transcriptions.py [--chapter ЦЕЛЬ] [--verbose]
 
 ЦЕЛЬ (см. TOOLS/targets.py):
-    2 | extra | 0 | 2_4b | 2_5* | script-ch2_5b.rpy | sp_l1 | RENPY_GAME/game/chapters/2/script-ch2_4b.rpy
+    <chapter> | extra | <chapter>_<part> | <chapter>_<part>* | script-ch<chapter>_<part>.rpy | <name> | RENPY_GAME/game/chapters/<chapter>/script-ch<chapter>_<part>.rpy
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ class VoiceTranscriptionChecker:
     RE_VOICE_REF = re.compile(r'voice\s+"([^"]+)"')
     # Строка CSV: [## ]VOICE_ID.BIN_<hex8>.wav
     RE_VOICE_ROW = re.compile(r"^(#+\s*)?VOICE_ID\.BIN_([0-9A-Fa-f]{8})\.(wav|WAV|STV)$")
-    # Отметка использованного в status: имя голоса ch2.6_s_003 [.wav] либо
+    # Отметка использованного в status: имя голоса ch<N>.<M>_<speaker>_<NNN> [.wav] либо
     # маркер-пометка "# USED"/"USED chN" (массовая пометка, TOOLS/mark_transcriptions_used.py)
     RE_STATUS_MARK = re.compile(r"\bch\d[\w.]*_\w+_\d+|#?\s*USED\s+ch\d")
 
@@ -221,8 +221,8 @@ class VoiceTranscriptionChecker:
     def run(self, chapter: Optional[str] = None) -> VoiceResult:
         """Запустить проверки.
 
-        chapter — цель: номер главы ('2'), часть ('2_4b'), имя файла
-        ('script-ch2_5b.rpy', 'sp_l1'), папка ('extra'); None = весь проект.
+        chapter — цель: номер главы ('<chapter>'), часть ('<chapter>_<part>'), имя файла
+        ('script-ch<chapter>_<part>.rpy', '<name>'), папка ('extra'); None = весь проект.
         """
         if chapter is not None:
             try:
@@ -244,7 +244,7 @@ def main() -> int:
     ensure_safe_output()
     parser = argparse.ArgumentParser(description="Проверка озвучки по транскрипциям")
     parser.add_argument("--chapter", type=str,
-                        help="Цель: 2 | extra | 2_4b | script-ch2_5b.rpy | sp_l1 (пусто = весь проект)")
+                        help="Цель: <chapter> | extra | <chapter>_<part> | script-ch<chapter>_<part>.rpy | <name> (пусто = весь проект)")
     parser.add_argument("--verbose", "-v", action="store_true", help="Подробный вывод")
     parser.add_argument("--no-report", action="store_true", help="Не писать отчёт")
     args = parser.parse_args()

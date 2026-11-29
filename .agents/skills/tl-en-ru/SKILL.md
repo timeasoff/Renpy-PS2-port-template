@@ -35,7 +35,7 @@ tl/russian/<bucket>.rpy       translate russian strings:   old "EN" / new "RU"
 
 | файл | что туда идёт |
 |---|---|
-| `dialogs.rpy` | обычные реплики (`s "…"`, `l "…"`) — основной объём |
+| `dialogs.rpy` | обычные реплики (`<spk> "…"`) — основной объём |
 | `thoughs.rpy` | мысли (`th "…"`) |
 | `choises.rpy` | тексты пунктов `menu:` и `*_choice` |
 | `overlays.rpy` | тексты `call overlay_screen(...)` (заголовки глав/локаций) |

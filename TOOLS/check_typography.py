@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Проверка типографики для проекта ZnT1.
+Проверка типографики для проекта <PROJECT>.
 
 Области проверки зависят от --lang:
 - ru:  только строки `new "..."` в RENPY_GAME/game/tl/russian/** (кроме read-only common.rpy);
@@ -19,7 +19,7 @@
     python TOOLS/check_typography.py [--chapter ЦЕЛЬ] [--lang ru|en|ja] [--verbose]
 
 ЦЕЛЬ (см. TOOLS/targets.py):
-    2 | extra | 0 | 2_4b | 2_5* | script-ch2_5b.rpy | sp_l1 | RENPY_GAME/game/chapters/2/script-ch2_4b.rpy
+    <chapter> | extra | <chapter>_<part> | <chapter>_<part>* | script-ch<chapter>_<part>.rpy | <name> | RENPY_GAME/game/chapters/<chapter>/script-ch<chapter>_<part>.rpy
 """
 from __future__ import annotations
 
@@ -330,7 +330,7 @@ def main() -> int:
     ensure_safe_output()
     parser = argparse.ArgumentParser(description="Проверка типографики")
     parser.add_argument("--chapter", type=str,
-                        help="Цель: 2 | extra | 2_4b | script-ch2_5b.rpy | sp_l1 (пусто = весь проект)")
+                        help="Цель: <chapter> | extra | <chapter>_<part> | script-ch<chapter>_<part>.rpy | <name> (пусто = весь проект)")
     parser.add_argument("--lang", choices=["ru", "en", "ja"], default="ru",
                         help="Язык проверки (по умолчанию ru)")
     parser.add_argument("--verbose", "-v", action="store_true", help="Подробный вывод")

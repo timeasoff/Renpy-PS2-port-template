@@ -16,7 +16,7 @@
 
 Одновременно дописывает в definitions.rpy алиасы:
 
-    define audio.sfx_0057 = "audio/sfx/sfx_0057.ogg"
+    define audio.sfx_<id> = "audio/sfx/sfx_<id>.ogg"
 
 Исходники SOURCE/converted_resourses/ и уже существующие звуки RENPY_GAME/game/audio/ НЕ трогаются.
 

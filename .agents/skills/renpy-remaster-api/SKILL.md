@@ -7,8 +7,9 @@ description: Соответствие PS2 → Ren'Py для ремастера: 
 
 Скилл отвечает на вопрос «какой оператор Ren'Py соответствует этому событию PS2
 и как его подписать». Эталоны — уже портированные и утверждённые части проекта,
-принятые за эталон; точный список — в `AGENTS.md` проекта. **Архитектурно они не
-переписываются** (`AGENTS.md` §1, `project-constraints`).
+принятые за эталон; точный список — в профиле проекта
+(`reports/project_profile.md`) и плане. **Архитектурно они не переписываются**
+(`AGENTS.md` §1, `project-constraints`).
 
 ## 1. Машиночитаемая таблица соответствий PS2 → Ren'Py
 
@@ -17,7 +18,7 @@ PS2 → Ren'Py». Колонки:
 
 ```text
 id,источник_chapters,источник_events_full,renpy,статус,примечание
-20,"-> next scene N","next((0x01000000 +N),true)","jump <label>","OK","сильнейшая граница резки на части"
+20,"-> next scene N","next(<scene id>,true)","jump <label>","OK","сильнейшая граница резки на части"
 24,"[COFFEE]","coffee()","$ pause(1.0)","OK","сигнатуру не изобретать (решение: AGENTS.md §5)"
 ```
 
@@ -34,9 +35,9 @@ id,источник_chapters,источник_events_full,renpy,статус,п�
 |---|---|---|
 | 1 | `голос：текст  [voice N]` | строка `voice "<spk>"` + реплика `<spk> "…"` |
 | 2 | реплика в `（…）` / говорящий `null` | строка мыслей (`th "текст"`) |
-| 3 | `[BG stage image=+K, level=200]` | `$ fade_fx("<bg>")` / `$ dissolve_fx("<bg>")` |
-| 4 | `[EVENT_CG event image=+K, level=80]` | `$ fade_fx("<cg>", type="cg")` (и `dissolve_fx`, `flash_fx`) |
-| 6 | `[SPRITE layN image=+K, level=160, dir=<code>]` | `$ show_sprites((…))` |
+| 3 | `[BG stage image=+K, level=<level>]` | `$ fade_fx("<bg>")` / `$ dissolve_fx("<bg>")` |
+| 4 | `[EVENT_CG event image=+K, level=<level>]` | `$ fade_fx("<cg>", type="cg")` (и `dissolve_fx`, `flash_fx`) |
+| 6 | `[SPRITE layN image=+K, level=<level>, dir=<code>]` | `$ show_sprites((…))` |
 | 10 | `[BGM bgm play=+K]` | `new_music="t{K-1}"` внутри `*_fx` **или** `play music t{K-1}` |
 | 15 | `[TITLE title("…")]` | `call overlay_screen("<bg>", "Chapter …") from _call_overlay_screen_K` |
 | 16 | `【選択肢】label → scene N` | `menu:` (мелкий) или `$ sprite_choice([...])` (крупный) |
@@ -69,8 +70,10 @@ show_sprites(chars, mode="normal", anim_in=<default "slide">, anim_out=<default 
              anim=None, emote=<default>)
 
 # модуль симпатии (update_sympathy)
-update_sympathy(value, char_key="<key>", min_val=-100, max_val=100,
+update_sympathy(value, char_key="<key>", min_val=<min>, max_val=<max>,
                 up_sound="<sfx_up>", down_sound="<sfx_down>")
+# конкретные границы диапазона — из модуля симпатии/профиля проекта
+# (reports/project_profile.md); шаблон не фиксирует числовые константы
 
 # экран заголовков (overlay_screen — label, не def)
 label overlay_screen(scene_name=None, title_text="", show_subtitle=False,
@@ -179,7 +182,7 @@ jump ch<N>_<M+1>
 | `item(...)` | система инвентаря: сверить покрытие перед главой (статус `CHECK`) |
 | `battle*`, `battleInit`, `battleEnemy` | система боя: сверить покрытие перед главой (статус `CHECK`) |
 | `[LAYER white …]` | вспышка → `flash_fx`; остальные слои → `flash_fx`/переход по образцу эталона; точечные `x=/y=/setPos/setOpacity/setLevel` не копируются |
-| `[TRANS trans("crossfade", N)]` | встроен в `*_fx(duration=N/1000)`; других переходов в источнике нет |
+| `[TRANS trans("<тип>", N)]` | встроен в `*_fx(duration=N/1000)`; другие переходы уточнять по источнику |
 | `[SE seN play=+K]` | `play sound <имя>` — точечно, см. скилл `assets` |
 | `[VIBRATE vibrate(N)]` | `$ shake_fx(...)` |
 
@@ -189,15 +192,18 @@ jump ch<N>_<M+1>
 
 * `dir=<code>` — код входа спрайта в PS2; направление слайдов в ремастере считает
   сам `show_sprites` (`anim=`, `side=`). Образцы: `anim="dissolve"` / `anim="slide"`.
-* `level`: 200 = фон, 80 = CG, 160 = спрайты, 0 = слой `white`. Порядок слоёв в
-  Ren'Py задаёт `show_sprites` сам.
+* `level`: числовые значения слоёв (фон/CG/спрайты/`white`) **уточняются из
+  источника и профиля проекта (`reports/project_profile.md`)**; шаблон не
+  фиксирует конкретные числа. Порядок слоёв в Ren'Py задаёт `show_sprites` сам.
 * Точечные `[SPRITE layN x=<x>, y=<y>]` → `show_sprites(..., side="left"/"right")`;
   сдвиг обычно опускается.
 
 ## 6. Словари
 
 **Симпатия** `like(<героиня>, N)` → `update_sympathy(N, char_key="<key>")`; `char_key`
-только из набора персонажей проекта (см. канон симпатий); диапазон −100…+100.
+только из набора персонажей проекта (см. канон симпатий); диапазон — из модуля
+симпатии/профиля проекта (`reports/project_profile.md`), шаблон не фиксирует
+конкретные значения.
 
 **Говорящие → код символа** — только по таблице говорящих проекта (`characters`):
 коды не перечисляются в этом скилле, новые коды заводятся по правилу скилла

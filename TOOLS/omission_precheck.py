@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Omission Pre-check для pipeline ремастера (ZnT1).
+Omission Pre-check для pipeline ремастера (<PROJECT>).
 
 Детерминированный технический слой (НЕ аудитор), который до запуска
 аудиторских сессий A/B/C находит потенциально непокрытые JA-фрагменты и
@@ -29,8 +29,8 @@ unit:       report_unit части (ведущие цифры: 4b -> 4) либо
      PARTIAL (строка есть, перевода нет).
 
 Примеры запуска:
-    python TOOLS/omission_precheck.py --chapter 2_4b
-    python TOOLS/omission_precheck.py --chapter 3 --verbose
+    python TOOLS/omission_precheck.py --chapter <chapter>_<part>
+    python TOOLS/omission_precheck.py --chapter <chapter> --verbose
     python TOOLS/omission_precheck.py --chapter extra
 
 Инструмент ничего не правит: он только пишет evidence. Решение по каждому
@@ -64,13 +64,13 @@ VOICES_DIR = GAME / "audio" / "voices"
 SMA_ROOT = ROOT / "WORKFLOW" / "reports" / "sma"
 
 # ---------------------------------------------------------------- регэкспы
-# JA-источник: `---- SCENE 0068 ----`, `[voice N]` (маркер в конце реплики),
+# JA-источник: `---- SCENE <NNNN> ----`, `[voice N]` (маркер в конце реплики),
 # говорящий перед полноширинным двоеточием U+FF1A.
 JA_SCENE_RE = re.compile(r"^----\s*SCENE\s+(\d+)\s*----")
 JA_VOICE_RE = re.compile(r"\[voice\s+(\d+)\]")
 JA_SPEAKER_RE = re.compile(r"^([^：\[\]]{1,24})：")
 
-# EN-сценарий: `# ==== SCENE 68 ====`, `# ==== CHOISE (scene 137) ====`,
+# EN-сценарий: `# ==== SCENE <N> ====`, `# ==== CHOISE (scene <N>) ====`,
 # `voice "..."`, реплика `char "..."`.
 EN_SCENE_RE = re.compile(r"#\s*=+.*?scene\s*\(?\s*(\d+)", re.IGNORECASE)
 EN_VOICE_RE = re.compile(r'^\s*voice\s+"([^"]+)"')
@@ -608,7 +608,7 @@ def save_evidence(result: dict, target) -> Path:
         lines.append("## Голоса без пары имя<->id в voice_id_map.csv")
         lines.append("")
         lines.append("Строка манифеста нужна только для сопоставления JA -> EN "
-                     "по voice-id. Если .ogg уже существует (главы 0/1/extra), "
+                     "по voice-id. Если .ogg уже существует (уже портированные части/extra), "
                      "строка не требуется (см. шапку манифеста).")
         lines.append("")
         for u in result["voices_without_manifest"]:
@@ -652,8 +652,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Omission Pre-check: JA-покрытие по voice-id в охвате части")
     parser.add_argument("--chapter", "-c", required=True,
-                        help="Цель: 2 | 2_4b | 2_5* | script-ch2_5b.rpy | "
-                             "extra | sp_l1 (см. TOOLS/targets.py)")
+                        help="Цель: <chapter> | <chapter>_<part> | <chapter>_<part>* | "
+                             "script-ch<chapter>_<part>.rpy | extra | <name> "
+                             "(см. TOOLS/targets.py)")
     parser.add_argument("--verbose", "-v", action="store_true")
     parser.add_argument("--no-report", action="store_true",
                         help="Не писать evidence-файл")

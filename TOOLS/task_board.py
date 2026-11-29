@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Доска задач оркестратора ZnT1 (The Familiar Zero - Unofficial Remaster).
+Доска задач оркестратора <PROJECT> (Unofficial Remaster).
 
 Персистентный журнал свободных задач ведущего агента: пользователь дал
-задачу свободной форме («проверь главу 3», «проверь чанки 3_2 и 3_5»,
-«продолжи перевод главы 4») - ведущий агент декомпозирует её на подзадачи
+задачу свободной форме («проверь главу <N>», «проверь части <N>_<M> и <N>_<K>»,
+«продолжи перевод главы <N>») - ведущий агент декомпозирует её на подзадачи
 и ведёт их НЕ в памяти сессии, а на диске. Это переживает и компактизацию
 контекста ведущего агента, и обрыв связи со субагентом.
 
@@ -47,7 +47,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import targets  # TOOLS/targets.py: разрешение цели (2 | 2_4b | файл | extra)
+import targets  # TOOLS/targets.py: разрешение цели (<chapter> | <chapter>_<part> | файл | extra)
 from output_util import ensure_safe_output, safe_print
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -235,8 +235,10 @@ def target_parts(target: str, scope: str) -> dict:
         if file_name:
             info["script"] = f"RENPY_GAME/game/chapters/{chapter_dir}/{file_name}"
             m3 = re.match(r"script-ch\d+_(.+)\.rpy", file_name)
-            if chapter_dir == "0" or (file_name == "script-ch0.rpy"):
-                info["unit"] = "0"
+            m_single = re.fullmatch(r"script-ch(\d+)\.rpy", file_name)
+            # Файл части без суффикса: номер берётся из имени, а не из константы.
+            if m_single:
+                info["unit"] = m_single.group(1)
             elif m3:
                 mm = re.match(r"(\d+)", m3.group(1))
                 info["unit"] = mm.group(1) if mm else m3.group(1)
@@ -835,14 +837,15 @@ def cmd_sync(args) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="task_board.py",
-        description="Доска задач оркестратора ZnT1 (WORKFLOW/reports/task_board.json).")
+        description="Доска задач оркестратора <PROJECT> (WORKFLOW/reports/task_board.json).")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sp = sub.add_parser("new", help="создать задачу свободной формы")
     sp.add_argument("--request", required=True,
                     help="текст запроса пользователя (кириллица допустима)")
     sp.add_argument("--target", default=None,
-                    help="цель по форме targets: 4 | 4_6 | script-ch4_6.rpy | extra")
+                    help="цель по форме targets: <chapter> | <chapter>_<part> | "
+                         "script-ch<chapter>_<part>.rpy | extra")
     sp.set_defaults(func=cmd_new)
 
     sp = sub.add_parser("sub-add", help="добавить подзадачу")

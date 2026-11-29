@@ -14,11 +14,11 @@
     «заикающиеся» звуки. Используется собственный декодер psx_adpcm.c.
 
 Имена: sfx_<ID>.wav, где ID — десятичное число из имени STV.
-Например SOUND_ID.BIN_00000039.STV -> sfx_0057.wav.
+Например SOUND_ID.BIN_<hex8>.STV -> sfx_<id>.wav.
 
 Использование:
     python TOOLS/media/decode_sfx_stv.py             # декодировать всё
-    python TOOLS/media/decode_sfx_stv.py --ids 57,63 # только нужные ID
+    python TOOLS/media/decode_sfx_stv.py --ids <id1>,<id2> # только нужные ID
     python TOOLS/media/decode_sfx_stv.py --dry-run   # посмотреть список
     python TOOLS/media/decode_sfx_stv.py --src DIR --out DIR
 
@@ -38,7 +38,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-# ZnT2: originals are unpacked to SOURCE/converted_resourses/sound; never default to a ZnT1 path.
+# Originals are unpacked to SOURCE/converted_resourses/sound; never hard-code a project-specific path.
 DEFAULT_SRC = ROOT / "SOURCE" / "converted_resourses" / "sound"
 DEFAULT_OUT = ROOT / "SOURCE" / "unused_resourses" / "sfx"
 REPORT = ROOT / "WORKFLOW" / "reports" / "sfx_decode.md"
@@ -126,7 +126,7 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", type=Path, default=DEFAULT_SRC)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    ap.add_argument("--ids", default=None, help="через запятую: 57,63,82")
+    ap.add_argument("--ids", default=None, help="через запятую: <id1>,<id2>,<id3>")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 

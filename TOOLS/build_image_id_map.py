@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ZnT1 remaster - build/refresh WORKFLOW/references/image_id_map.csv (skill: assets).
+Remaster template - build/refresh WORKFLOW/references/image_id_map.csv (skill: assets).
 
 Что делает
     Сканирует SOURCE/converted_resourses/chapters/*.txt и собирает ВСЕ id картинок:
@@ -23,7 +23,7 @@ ZnT1 remaster - build/refresh WORKFLOW/references/image_id_map.csv (skill: asset
 
 Формат WORKFLOW/references/image_id_map.csv (UTF-8, строки `#` — комментарии):
     image_id,kind,filename,source,notes,uses,chapters
-    28,bg,forest,chapter_02 [BG stage image=+28],,12,02;03;05
+    <id>,bg,<filename>,chapter_<NN> [BG stage image=+<id>],,<uses>,<chapters>
 
 Консольный вывод — только ASCII/кириллица (PowerShell здесь cp1251).
 """
@@ -161,8 +161,8 @@ def build(include_chara, dry_run):
         "#   image_id - K из image=+K в SOURCE/converted_resourses/chapters/*.txt",
         "#   kind     - bg | cg | chara (составные виды через |)",
         "#   filename - ИМЯ В ПРОЕКТЕ: голое базовое имя без пути и расширения;",
-        "#              заполняется по доказательной сверке с PS2/эталоном (fade_fx(\"forest\"),",
-        "#              dissolve_fx(\"l_s_forest\", type=\"cg\")); пусто = ассета в проекте нет,",
+        "#              заполняется по доказательной сверке с PS2/эталоном (fade_fx(\"<name>\"),",
+        "#              dissolve_fx(\"<name>\", type=\"cg\")); пусто = ассета в проекте нет,",
         "#              в скриптах используется заглушка id(IMAGE_ID))",
         "#   source   - первая находка в источнике (генерируется)",
         "#   notes    - доказательство сопоставления / PROVISIONAL (при сверке)",

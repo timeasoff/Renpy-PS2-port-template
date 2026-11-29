@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Пошаговый pipeline проверки главы/части/файла для проекта ZnT1.
+Пошаговый pipeline проверки главы/части/файла для проекта <PROJECT>.
 
 Отображает фазы проверки с галочками (как в agent_workflow.py):
 - Механические проверки (синтаксис, типографика, заглушки, ассеты, голоса)
@@ -10,15 +10,13 @@
 - Финальная сводка
 
 Цель (--chapter) — гибкая, см. TOOLS/targets.py:
-    2                          — вся глава (папка RENPY_GAME/game/chapters/2/)
-    extra                      — вся папка extra (sp_l1.rpy)
-    0                          — пролог (script-ch0.rpy)
-    2_4b                       — часть 4b главы 2 (script-ch2_4b.rpy)
-    2_4                        — часть 4 главы 2 (script-ch2_4.rpy)
-    2_5*                       — все части с префиксом 5
-    script-ch2_5b.rpy          — полное имя файла (по всем папкам глав)
-    sp_l1 / sp_l1.rpy          — файл в extra
-    RENPY_GAME/game/chapters/2/script-ch2_4b.rpy — путь от корня проекта
+    <chapter>                  — вся глава (папка RENPY_GAME/game/chapters/<chapter>/)
+    extra                      — вся папка non-цифровой главы (RENPY_GAME/game/chapters/extra/)
+    <chapter>_<part>           — часть главы (script-ch<chapter>_<part>.rpy)
+    <chapter>_<part>*          — все части с данным префиксом
+    script-ch<chapter>_<part>.rpy — полное имя файла (по всем папкам глав)
+    <name> / <name>.rpy        — файл в папке extra
+    RENPY_GAME/game/chapters/<chapter>/script-ch<chapter>_<part>.rpy — путь от корня проекта
 
 Учитывает:
 - Неполные главы (можно проверять на любом этапе)
@@ -27,12 +25,12 @@
 - Состояние ключится по разрешённой цели (key), файлы — по MD5 цели
 
 Запуск:
-    python TOOLS/chapter_pipeline.py --chapter 2
-    python TOOLS/chapter_pipeline.py --chapter 2_4b
-    python TOOLS/chapter_pipeline.py --chapter script-ch2_5b.rpy
-    python TOOLS/chapter_pipeline.py --chapter sp_l1
+    python TOOLS/chapter_pipeline.py --chapter <chapter>
+    python TOOLS/chapter_pipeline.py --chapter <chapter>_<part>
+    python TOOLS/chapter_pipeline.py --chapter script-ch<chapter>_<part>.rpy
+    python TOOLS/chapter_pipeline.py --chapter <name>
     python TOOLS/chapter_pipeline.py --chapter extra
-    python TOOLS/chapter_pipeline.py --chapter 2 [--phase P] [--reset] [--status]
+    python TOOLS/chapter_pipeline.py --chapter <chapter> [--phase P] [--reset] [--status]
 """
 from __future__ import annotations
 
@@ -482,8 +480,8 @@ def main() -> int:
     ensure_safe_output()
     parser = argparse.ArgumentParser(description="Pipeline проверки главы/части/файла")
     parser.add_argument("--chapter", "-c", required=True,
-                        help="Цель: 2 | extra | 0 | 2_4b | 2_5* | "
-                             "script-ch2_5b.rpy | sp_l1 | путь от корня")
+                        help="Цель: <chapter> | extra | <chapter>_<part> | <chapter>_<part>* | "
+                             "script-ch<chapter>_<part>.rpy | <name> | путь от корня")
     parser.add_argument("--phase", "-p", choices=[p[0] for p in PHASES],
                         help="Начать с фазы")
     parser.add_argument("--reset", action="store_true", help="Сбросить состояние")

@@ -2,7 +2,7 @@
 """Decode PS2 .STV voice files using ffmpeg's VAG decoder.
 
 MFAudio (used previously) mis-decodes some short/clipped voices (e.g.
-ch2.5_ha_008 / id 1857): output has 3-4x normal zero-crossing rate and
+<chapter>.<part>_<speaker>_<NNN> / id <id>): output has 3-4x normal zero-crossing rate and
 truncated duration. ffmpeg's Sony PS2 VAG decoder produces clean audio.
 
 Caveat: ffmpeg's VAG demuxer writes a corrupt sample_rate (201326592) in the
@@ -10,7 +10,7 @@ WAV header; we rewrite it to 22050 Hz mono (PS2 voice spec).
 
 Usage:
   python TOOLS/media/stv_decode.py <id|file> [--out FILE] [--play]
-  python TOOLS/media/stv_decode.py --batch 1850 1851 1852 --outdir DIR
+  python TOOLS/media/stv_decode.py --batch <id1> <id2> <id3> --outdir DIR
 """
 import subprocess, sys, os, wave, argparse, glob
 

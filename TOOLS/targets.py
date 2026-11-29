@@ -1,24 +1,22 @@
 #!/usr/bin/env python3
 """
-Разрешение цели проверки (target) для скриптов pipeline (ZnT1).
+Разрешение цели проверки (target) для скриптов pipeline (<PROJECT>).
 
 Цель задаёт, какие файлы главы проверяются. Принимаются формы:
 
-    2                          — вся глава (папка RENPY_GAME/game/chapters/2/)
+    <chapter>                  — вся глава (папка RENPY_GAME/game/chapters/<chapter>/)
     extra                      — вся папка non-цифровой главы (RENPY_GAME/game/chapters/extra/)
-    0                          — пролог (script-ch0.rpy)
-    2_4b                       — часть 4b главы 2 (script-ch2_4b.rpy)
-    2_4                        — часть 4 главы 2 (script-ch2_4.rpy)
-    2_5*                       — все части с префиксом 5 (script-ch2_5.rpy, script-ch2_5b.rpy, ...)
-    script-ch2_5b.rpy          — полное имя файла (ищется по всем папкам RENPY_GAME/game/chapters/)
-    script-ch2_5b              — то же без расширения
-    sp_l1.rpy / sp_l1          — файл в папке extra
-    RENPY_GAME/game/chapters/2/script-ch2_4b.rpy — путь от корня проекта (слеши /)
+    <chapter>_<part>           — часть главы (script-ch<chapter>_<part>.rpy)
+    <chapter>_<part>*          — все части с данным префиксом
+    script-ch<chapter>_<part>.rpy — полное имя файла (ищется по всем папкам RENPY_GAME/game/chapters/)
+    script-ch<chapter>_<part>  — то же без расширения
+    <name>.rpy / <name>        — файл в папке extra
+    RENPY_GAME/game/chapters/<chapter>/script-ch<chapter>_<part>.rpy — путь от корня проекта (слеши /)
 
 Правила:
 - Число целиком = папка главы; существующая папка по имени = вся папка.
 - N_M… = часть главы N: ищется ТОЧНЫЙ файл script-chN_M.rpy (буквенный суффикс
-  части указывается явно: 2_5b — это script-ch2_5b.rpy, а не script-ch2_5.rpy).
+  части указывается явно: <part>b — это script-ch<N>_<part>b.rpy, а не script-ch<N>_<part>.rpy).
   Суффикс "*" — префиксное соответствие (все части с данным началом).
 - Всё остальное — имя файла: ищется по всем папкам RENPY_GAME/game/chapters/*/*.rpy
   (с расширением или без; допустим также путь от корня проекта).
@@ -62,7 +60,7 @@ def _chapter_dirs(chapters_dir: Path) -> List[Path]:
 
 
 def _natural_key(name: str):
-    """Натуральная сортировка имён: ch1_2 перед ch1_10, ch2_4 перед ch2_4b."""
+    """Натуральная сортировка имён: <name>_2 перед <name>_10, <part>4 перед <part>4b."""
     return [(1, int(t)) if t.isdigit() else (0, t)
             for t in re.split(r"(\d+)", name)]
 
@@ -85,7 +83,7 @@ def _parts_list(chapter_dir: Path) -> str:
 def _single_file_target(f: Path) -> ResolvedTarget:
     """Цель из одного файла: key выводится из имени (N_M…), папка — parent.
 
-    Если в папке главы ровно один .rpy (например script-ch0.rpy), цель
+    Если в папке главы ровно один .rpy (например script-ch<N>.rpy), цель
     эквивалентна всей главе — key = имя папки, is_folder = True.
     """
     d = f.parent
@@ -129,8 +127,10 @@ def _part_target(ch: str, part: str, d: Path) -> ResolvedTarget:
             files=files, chapter_dir=d, is_folder=False,
         )
     f = d / f"script-ch{ch}_{part}.rpy"
-    if not f.exists() and ch == "0" and part == "0":
-        f = d / "script-ch0.rpy"
+    # Общая конвенция: часть может быть одним файлом без суффикса части
+    # (script-ch<N>.rpy) — конкретный номер главы здесь не зашит.
+    if not f.exists():
+        f = d / f"script-ch{ch}.rpy"
     if not f.exists():
         raise TargetError(
             f"Part {ch}_{part} not found in chapter {ch} "
@@ -172,7 +172,8 @@ def resolve_target(root: Path, raw: str) -> ResolvedTarget:
     raw = (raw or "").strip().strip('"').strip("'")
     if not raw:
         raise TargetError(
-            "Empty target. Use: 2 | 2_4b | script-ch2_5b.rpy | extra | sp_l1"
+            "Empty target. Use: <chapter> | <chapter>_<part> | "
+            "script-ch<chapter>_<part>.rpy | extra | <name>"
         )
     chapters_dir = root / "RENPY_GAME" / "game" / "chapters"
     if not chapters_dir.exists():
@@ -230,7 +231,10 @@ def main() -> int:
     from output_util import ensure_safe_output, safe_print  # noqa: E402
     ensure_safe_output()
     root = Path(__file__).parent.parent
-    args = sys.argv[1:] or ["2", "2_4b", "script-ch2_5b.rpy", "extra", "sp_l1"]
+    # Ролевые примеры; фактические главы/части берутся из аргументов
+    # или из профиля проекта (WORKFLOW/reports/project_profile.md).
+    args = sys.argv[1:] or ["<chapter>", "<chapter>_<part>",
+                            "script-ch<chapter>_<part>.rpy", "extra", "<name>"]
     for a in args:
         try:
             t = resolve_target(root, a)

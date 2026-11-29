@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Оркестратор рабочего процесса AI-агента проекта ZnT1
-(The Familiar Zero - Unofficial Remaster: порт сценария PS2 в Ren'Py + перевод EN/RU).
+Оркестратор рабочего процесса порта PS2-новеллы в Ren'Py
+(EN-база + перевод RU; фактические параметры переводимой игры — в
+WORKFLOW/reports/project_profile.md под обезличенным кодом <PROJECT>).
 
 Внутри два независимых раздела:
 PROMPTS - LLM-промпты (PromptInfo): генерация готового задания агенту,
@@ -11,10 +12,11 @@ ACTIONS - детерминированные действия оркестрат
   реальные инструменты проекта и НЕ создают LLM-промптов.
 
 Единица работы - часть главы: RENPY_GAME/game/chapters/<N>/script-ch<N>_<M>.rpy
-(главы 0...28; глава extra со sp_*.rpy - файлы-части вида sp_l1).
+(диапазон глав, соглашения по именованию и дополнительные главы задаются
+профилем проекта и фактическими файлами, а не константами этого файла).
 Часть выбирается свободной целью, как в TOOLS/chapter_pipeline.py:
-номер главы, часть N_M (в т.ч. буквенный суффикс: 2_4b), имя файла
-(script-ch2_5b.rpy), глава extra.
+номер главы, часть N_M (в т.ч. с буквенным суффиксом), имя файла части,
+глава дополнительных сцен.
 
 Основные возможности:
 - выбор режима через числовой ввод в консоли;
@@ -69,7 +71,7 @@ from typing import Callable
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Скрипт лежит в WORKFLOW/; инструменты — в TOOLS/.
 sys.path.insert(0, os.path.join(ROOT, "TOOLS"))
-import targets  # TOOLS/targets.py: разрешение цели (2 | 2_4b | файл | extra)
+import targets  # TOOLS/targets.py: разрешение цели (<N> | <N>_<M> | файл | <доп.глава>)
 
 # ============================================================================
 # КОНСТАНТЫ
@@ -81,9 +83,61 @@ TERMINAL_WIDTH = 78
 PROMPT_FILE_NAME = "agent_prompt.md"
 PROMPT_FILE = os.path.join(ROOT, PROMPT_FILE_NAME)
 
-# Границы глав проекта (папки RENPY_GAME/game/chapters/0 ... RENPY_GAME/game/chapters/28).
-PROJECT_CHAPTER_MIN = 0
-PROJECT_CHAPTER_MAX = 28
+CHAPTERS_DIR = os.path.join("RENPY_GAME", "game", "chapters")
+
+# Границы глав проекта берутся из фактических папок RENPY_GAME/game/chapters/
+# (профиль проекта фиксирует соответствие «проектная глава ↔ глава источника»).
+def _numeric_chapter_numbers() -> list[int]:
+    folder = os.path.join(ROOT, CHAPTERS_DIR)
+    if not os.path.isdir(folder):
+        return []
+    return sorted(int(name) for name in os.listdir(folder)
+                  if name.isdigit() and os.path.isdir(os.path.join(folder, name)))
+
+
+_CHAPTER_NUMBERS = _numeric_chapter_numbers()
+PROJECT_CHAPTER_MIN = _CHAPTER_NUMBERS[0] if _CHAPTER_NUMBERS else 0
+PROJECT_CHAPTER_MAX = _CHAPTER_NUMBERS[-1] if _CHAPTER_NUMBERS else 0
+
+# Соответствие «проектная глава ↔ глава источника» задаётся профилем проекта
+# (WORKFLOW/reports/project_profile.md). Сдвиг ниже — конвенция шаблона
+# (глава без отдельного номера источника); уточняется из профиля/источника.
+SOURCE_CHAPTER_OFFSET = 1
+
+
+def _extra_source_numbers() -> list[int]:
+    """Номера глав источника вне соответствия проектным главам (доп. сцены).
+
+    Числа не зашиты: они читаются из фактических имён файлов источника.
+    """
+    folder = os.path.join(ROOT, "SOURCE", "converted_resourses", "chapters")
+    if not os.path.isdir(folder):
+        return []
+    used = {n + SOURCE_CHAPTER_OFFSET for n in _CHAPTER_NUMBERS}
+    found: set[int] = set()
+    for name in os.listdir(folder):
+        m = re.match(r"chapter_(\d+)_", name)
+        if m and name.endswith(".txt"):
+            n = int(m.group(1))
+            if n not in used:
+                found.add(n)
+    return sorted(found)
+
+
+def _number_glob(numbers: list[int]) -> str:
+    """Компактный glob-шаблон для набора номеров (например <префикс>[<цифры>])."""
+    strs = sorted({str(n) for n in numbers})
+    if not strs:
+        return "*"
+    if len(strs) == 1:
+        return strs[0]
+    if len({len(s) for s in strs}) == 1:
+        prefix = os.path.commonprefix(strs)
+        tails = [s[len(prefix):] for s in strs]
+        if all(len(t) == 1 for t in tails):
+            return prefix + "[" + "".join(tails) + "]"
+        return "?" * len(strs[0])
+    return "*"
 
 # Плоские бакеты tl/ (AGENTS.md, раздел 6).
 TL_LANGS = ("japanese", "russian")
@@ -157,7 +211,7 @@ def print_wrapped(
 # МОДЕЛЬ: ГЛАВА + ЧАСТЬ
 # ============================================================================
 # Единица каталога SMA для охвата «вся глава» (WORKFLOW/reports/sma/ch<N>/<unit>/).
-# Не пересекается с единицами частей: они - числа (0, 1, ...) либо sp_*.
+# Не пересекается с единицами частей: они - числа либо имена файлов доп. глав.
 CH_SCOPE_SMA_UNIT = "chapter"
 
 # Охваты: одна часть (по умолчанию) либо вся глава целиком.
@@ -169,18 +223,23 @@ SCOPE_CHAPTER = "chapter"
 class Chapter:
     """Глава проекта и её часть - единица работы оркестратора.
 
-    chapter - имя папки главы: '0'...'28' или 'extra' (контент тундэре/дэре).
-    part    - часть главы: '1', '4b', '5b'; пролог - '0'; extra - имя файла
-              без расширения ('sp_l1').
+    chapter - имя папки главы (число либо имя дополнительной главы; конкретный
+              перечень — в профиле проекта и фактических папках).
+    part    - часть главы ('1', '4b', ...); у первой/единственной части файл
+              может не иметь суффикса части; у дополнительной главы part —
+              имя файла без расширения.
     scope   - охват: SCOPE_PART (одна часть, по умолчанию) либо SCOPE_CHAPTER
               (вся глава сразу). В охвате «вся глава» поле part - только
               представитель (первая существующая часть): скрипты, отчёты и
               единицы берутся по всем частям главы (см. scope_parts).
+    script_name - фактическое имя файла части, если оно известно. Конкретика
+              именования берётся из профиля/фактических файлов, а не из
+              констант оркестратора.
 
     Идентификаторы:
-      chapter_id = ch<N> для числовых глав, chextra для extra
-      part_id    = ch<N> для части 1 и пролога (ch0), ch<N>_<M> для части M>1
-                   (ch2_4b), sp_l1 для extra-файла.
+      chapter_id = ch<N> для числовых глав, ch<имя> для дополнительных
+      part_id    = <chapter_id> для первой части, <chapter_id>_<M> для остальных,
+                   имя файла для дополнительной главы.
     part_id совпадает с именем лейбла Ren'Py этой части и с именем каталога
     в WORKFLOW/reports/ и WORKFLOW/reports/sma/.
     Для охвата «вся глава» в заголовках используй scope_object / scope_label,
@@ -189,6 +248,7 @@ class Chapter:
     chapter: str
     part: str = "1"
     scope: str = SCOPE_PART
+    script_name: str | None = None
 
     # --- идентификаторы ---
     @property
@@ -196,10 +256,23 @@ class Chapter:
         return "chextra" if self.chapter == "extra" else f"ch{self.chapter}"
 
     @property
+    def _is_first_part(self) -> bool:
+        """Первая/единственная часть: файл без явного номера части.
+
+        Маркеры '0'/'1' — общая конвенция именования первой части, а не
+        ссылка на конкретную главу проекта.
+        """
+        if self.part in ("0", "1"):
+            return True
+        if self.script_name:
+            return bool(re.fullmatch(r"script-ch\d+\.rpy", self.script_name))
+        return False
+
+    @property
     def part_id(self) -> str:
         if self.chapter == "extra":
-            return self.part                     # sp_l1, sp_l2, ...
-        if self.part in ("0", "1"):              # пролог / первая часть главы
+            return self.part                     # имя файла доп. главы
+        if self._is_first_part:
             return self.chapter_id
         return f"{self.chapter_id}_{self.part}"
 
@@ -222,7 +295,7 @@ class Chapter:
 
     @property
     def scope_object(self) -> str:
-        """Объект работы в родительном падеже: «ЧАСТИ ch2_4b» / «ВСЕЙ ГЛАВЫ ch3»."""
+        """Объект работы в родительном падеже: «ЧАСТИ ch<N>_<M>» / «ВСЕЙ ГЛАВЫ ch<N>»."""
         if self.is_chapter_scope:
             return f"ВСЕЙ ГЛАВЫ {self.chapter_id}"
         return f"ЧАСТИ {self.part_id}"
@@ -236,34 +309,48 @@ class Chapter:
 
     @property
     def source_chapter_number(self) -> int | None:
-        """Номер главы в ps2_source: проектная N -> источник N+1 (extra - None)."""
+        """Номер главы источника; соответствие уточняется из профиля проекта.
+
+        Сдвиг SOURCE_CHAPTER_OFFSET — конвенция шаблона, не свойство конкретной
+        игры; для дополнительной главы отдельного номера нет.
+        """
         if not self.chapter.isdigit():
             return None
-        return int(self.chapter) + 1
+        return int(self.chapter) + SOURCE_CHAPTER_OFFSET
 
     @property
     def source_name(self) -> str:
         """Обозначение источника JA для промптов (без японских имён)."""
         if self.source_chapter_number is None:
-            return "chapter_90/chapter_91 (extra: тундэре/дэре)"
+            return "дополнительные сцены источника (номера — из профиля проекта)"
         return f"chapter_{self.source_chapter_number:02d}"
 
     @property
     def stats_key(self) -> str:
-        """Ключ проектной главы в SOURCE/converted_resourses/chapter_stats.json."""
+        """Ключ(и) в chapter_stats.json; для доп. сцен — из фактических файлов."""
         if self.source_chapter_number is None:
-            return "90|91"
+            nums = _extra_source_numbers()
+            return "|".join(str(n) for n in nums) if nums else "<см. профиль проекта>"
         return str(self.source_chapter_number)
 
     # --- файлы части ---
     @property
     def script_file_name(self) -> str:
-        # Пролог (глава 0) - одна часть, файл без номера части.
-        if self.chapter == "0":
-            return "script-ch0.rpy"
+        """Имя файла части: фактическое (если известно) либо по конвенции.
+
+        Ни одна глава не является особым случаем с фиксированным именем:
+        для существующей части имя берётся из фактического файла, для ещё
+        не созданной — строится из номеров главы и части.
+        """
+        if self.script_name:
+            return self.script_name
         if self.chapter.isdigit():
+            folder = os.path.join(ROOT, CHAPTERS_DIR, self.chapter)
+            single = f"script-ch{self.chapter}.rpy"     # файл без суффикса части
+            if os.path.isfile(os.path.join(folder, single)):
+                return single
             return f"script-ch{self.chapter}_{self.part}.rpy"
-        return f"{self.part}.rpy"          # extra: sp_l1.rpy ...
+        return f"{self.part}.rpy"          # имя файла дополнительной главы
 
     @property
     def script_rel(self) -> str:
@@ -288,8 +375,9 @@ class Chapter:
         """Единица отчёта и каталога SMA: базовый числовой номер части.
 
         Проектная конвенция (WORKFLOW/reports/log.md): отчёт WORKFLOW/reports/ch<N>/<число>.md
-        покрывает и буквенные суффиксы (ч.4b/4c - в отчёте 4, ч.5b - в отчёте 5);
-        для extra - имя файла (sp_l1), для пролога - 0.
+        покрывает и буквенные суффиксы (ч.<M><суффикс> - в отчёте <M>);
+        для дополнительной главы - имя файла, для первой/единственной части -
+        её базовый номер.
         """
         m = re.match(r"(\d+)", self.part)
         return m.group(1) if m else self.part
@@ -346,17 +434,19 @@ class Chapter:
     #     и в консоль не передаются) ---
     @property
     def source_chapter_glob(self) -> str:
-        if self.source_chapter_number is None:
-            return "SOURCE/converted_resourses/chapters/chapter_9[01]_*.txt"   # extra
-        return (f"SOURCE/converted_resourses/chapters/"
-                f"chapter_{self.source_chapter_number:02d}_*.txt")
+        # Номера дополнительных сцен не зашиты: они выводятся из фактических
+        # файлов источника (профиль проекта уточняет их состав).
+        pattern = (_number_glob(_extra_source_numbers())
+                   if self.source_chapter_number is None
+                   else f"{self.source_chapter_number:02d}")
+        return f"SOURCE/converted_resourses/chapters/chapter_{pattern}_*.txt"
 
     @property
     def source_events_glob(self) -> str:
-        if self.source_chapter_number is None:
-            return "SOURCE/converted_resourses/events_full/chapter_9[01]_*.txt"
-        return (f"SOURCE/converted_resourses/events_full/"
-                f"chapter_{self.source_chapter_number:02d}_*.txt")
+        pattern = (_number_glob(_extra_source_numbers())
+                   if self.source_chapter_number is None
+                   else f"{self.source_chapter_number:02d}")
+        return f"SOURCE/converted_resourses/events_full/chapter_{pattern}_*.txt"
 
     # --- переводные файлы (оба языка, плоские бакеты) ---
     @property
@@ -434,9 +524,9 @@ def ask_int(prompt: str, minimum: int = 0, maximum: int | None = None) -> int:
 def ask_chapter() -> Chapter:
     """Выбрать часть свободной целью (как в TOOLS/chapter_pipeline.py).
 
-    Формы: 2 | extra | 2_4b | script-ch2_5b.rpy | script-ch2_5b | sp_l1,
-    путь от корня RENPY_GAME/game/chapters/2/script-ch2_4b.rpy. Выбор - в ОДИН ввод:
-    цель с частью (2_4b) разрешается сразу; для цели-папки печатается список
+    Формы: <N> | <доп.глава> | <N>_<M> | script-ch<N>_<M>.rpy | <файл доп.главы>,
+    путь от корня RENPY_GAME/game/chapters/<N>/script-ch<N>_<M>.rpy. Выбор - в ОДИН ввод:
+    цель с частью (<N>_<M>) разрешается сразу; для цели-папки печатается список
     частей с прогрессом, где Enter/номер/«в» (вся глава)/новая цель тоже
     выбирают объект работы. Охват «вся глава» доступен и переключением
     пункта меню «Охват».
@@ -479,14 +569,21 @@ def _chapters_of_dir(t: targets.ResolvedTarget) -> list[Chapter]:
 
 
 def chapter_from_file(d: Path, f: Path) -> Chapter:
-    """Chapter из фактического файла части (папка d, файл f)."""
+    """Chapter из фактического файла части (папка d, файл f).
+
+    Имя файла запоминается: конкретика именования берётся из источника,
+    а не из фиксированных констант для какой-либо главы.
+    """
     name = f.name
-    if d.name == "0" and name == "script-ch0.rpy":
-        return Chapter(chapter="0", part="0")
     m = re.fullmatch(r"script-ch\d+_(.+)\.rpy", name)
     if m:
-        return Chapter(chapter=d.name, part=m.group(1))
-    return Chapter(chapter=d.name, part=f.stem)   # sp_l1 и т.п.
+        return Chapter(chapter=d.name, part=m.group(1), script_name=name)
+    # Файл первой/единственной части без суффикса части: номер части
+    # выводится из самого имени, а не из номера конкретной главы.
+    m = re.fullmatch(r"script-ch(\d+)\.rpy", name)
+    if m:
+        return Chapter(chapter=d.name, part=m.group(1), script_name=name)
+    return Chapter(chapter=d.name, part=f.stem, script_name=name)
 
 
 def with_scope(ch: Chapter, scope: str) -> Chapter:
@@ -499,8 +596,12 @@ def with_scope(ch: Chapter, scope: str) -> Chapter:
     if scope == SCOPE_CHAPTER:
         parts = _chapter_files(ch)
         part = parts[0].part if parts else ch.part
-        return Chapter(chapter=ch.chapter, part=part, scope=SCOPE_CHAPTER)
-    return Chapter(chapter=ch.chapter, part=ch.part, scope=SCOPE_PART)
+        script_name = ch.script_name if part == ch.part else (
+            parts[0].script_name if parts else None)
+        return Chapter(chapter=ch.chapter, part=part, scope=SCOPE_CHAPTER,
+                       script_name=script_name)
+    return Chapter(chapter=ch.chapter, part=ch.part, scope=SCOPE_PART,
+                   script_name=ch.script_name)
 
 
 def resolve_chapter(raw: str) -> Chapter:
@@ -578,8 +679,9 @@ def _compact_ranges(names: list[str]) -> str:
 def chapter_progress(chapter_name: str) -> dict:
     """Прогресс главы: parts - файлы частей, units - единицы отчётов,
     reports - сколько единиц уже имеют отчёт WORKFLOW/reports/ch*/<номер>.md."""
-    base_part = "0" if chapter_name == "0" else "1"
-    ch = Chapter(chapter=chapter_name, part=base_part)
+    # Базовый номер нужен только как затравка: реальные части перечисляются
+    # по фактическим файлам (_chapter_files), особых глав нет.
+    ch = Chapter(chapter=chapter_name, part="1")
     parts = _chapter_files(ch)
     units = {p.report_unit for p in parts}
     reports = sum(1 for u in units if os.path.isfile(
@@ -608,10 +710,10 @@ def progress_table() -> list[str]:
 
 
 _TARGET_EXAMPLES = (
-    ("2", "вся глава - дальше список её частей"),
-    ("2_4b", "сразу часть 4b главы 2"),
-    ("script-ch2_5b.rpy", "имя файла (ищется по всем главам)"),
-    ("extra  или  sp_l1", "глава extra (тундэре/дэре)"),
+    ("<N>", "вся глава - дальше список её частей"),
+    ("<N>_<M>", "сразу часть M главы N"),
+    ("script-ch<N>_<M>.rpy", "имя файла (ищется по всем главам)"),
+    ("<доп.глава>  или  <файл доп.главы>", "глава дополнительных сцен"),
     ("(пусто)", "полный инвентарь проекта"),
 )
 
@@ -653,8 +755,7 @@ def print_full_inventory() -> None:
         say(f"  Глава {d.name}: "
             f"{_plural(prog['parts'], 'файл части', 'файла частей', 'файлов частей')}; "
             f"отчётов {prog['reports']} из {prog['units']}")
-        base_part = "0" if d.name == "0" else "1"
-        _parts_table(_chapter_files(Chapter(chapter=d.name, part=base_part)))
+        _parts_table(_chapter_files(Chapter(chapter=d.name, part="1")))
     if not shown:
         say("  Файлов частей пока нет.")
 
@@ -670,9 +771,9 @@ def _pick_part(chs: list[Chapter]) -> Chapter:
     """Выбор части (или всей главы) из списка в ОДИН ввод.
 
     Enter - первая часть; номер 1..N (0) - часть по номеру; «в»/«вся глава»/
-    «*» - охват всей главы; любая другая строка - новая цель (2_5b, sp_l1,
-    путь): если она разрешается в одну часть - сразу возвращается, в список -
-    показывается новый список.
+    «*» - охват всей главы; любая другая строка - новая цель (<N>_<M>, файл
+    дополнительной главы, путь): если она разрешается в одну часть - сразу
+    возвращается, в список - показывается новый список.
     """
     while True:
         _show_parts_list(chs)
@@ -706,7 +807,7 @@ def _pick_part(chs: list[Chapter]) -> Chapter:
 
 
 def _natural_key(name: str):
-    """Натуральная сортировка имён: ch1_2 перед ch1_10, ch2_4 перед ch2_4b."""
+    """Натуральная сортировка имён: ch<N>_2 перед ch<N>_10, _4 перед _4b."""
     return [(1, int(t)) if t.isdigit() else (0, t)
             for t in re.split(r"(\d+)", name)]
 
@@ -724,11 +825,14 @@ def _chapter_files(ch: Chapter) -> list[Chapter]:
 
 
 def _next_part_synthetic(ch: Chapter) -> Chapter:
-    """Первая часть к созданию для главы без файлов."""
-    if ch.chapter == "extra":
-        return Chapter(chapter="extra", part="sp_l1")
-    if ch.chapter == "0":
-        return Chapter(chapter="0", part="0")
+    """Первая часть к созданию для главы без файлов.
+
+    Для дополнительной главы имя файла берётся из профиля/фактических файлов;
+    здесь используется нейтральный образец.
+    """
+    if not ch.chapter.isdigit():
+        part = "sp_new" if ch.chapter == "extra" else "1"
+        return Chapter(chapter=ch.chapter, part=part)
     return Chapter(chapter=ch.chapter, part="1")
 
 
@@ -993,8 +1097,11 @@ def _unit_block(ch: Chapter) -> str:
 def project_context(ch: Chapter) -> str:
     """Общий контекст, добавляемый в каждый промпт."""
     text = f"""
-КОНТЕКСТ ПРОЕКТА ZnT1
-Проект: The Familiar Zero - Unofficial Remaster (PS2 -> Ren'Py + перевод EN/RU)
+КОНТЕКСТ ПРОЕКТА <PROJECT>
+Проект: <PROJECT> (порт PS2-новеллы в Ren'Py: EN-база + перевод EN/RU).
+ПРОФИЛЬ ПРОЕКТА: WORKFLOW/reports/project_profile.md — прочитай ПЕРЕД работой.
+Там зафиксированы структура источника, speaking roles, события, ресурсы,
+аномалии и открытые вопросы; конкретные числа и имена игр здесь не приводятся.
 Корень проекта:
 {ROOT}
 
@@ -1018,6 +1125,8 @@ def project_context(ch: Chapter) -> str:
   transcriptions_ja_ru.csv, RENPY_GAME/game/audio/voices/, RENPY_GAME/game/characters.rpy  (голоса)
 
 ОБЯЗАТЕЛЬНЫЕ ДОКУМЕНТЫ (читай перед работой и применяй при любых решениях):
+  WORKFLOW/reports/project_profile.md - профиль <PROJECT>: фактические параметры
+    источника, соответствие глав, speaking roles, события, ресурсы, вопросы.
   AGENTS.md - раздел 3 (единица работы и резка), 4 (порядок работы),
     5 (правила, жизненный цикл сигнала, неопределённость), 6 (инфраструктура),
     7 (скиллы и порядок слоёв), 8 (отчёты), 9 (чек-лист приёмки части).
@@ -1295,7 +1404,8 @@ def semantic_audit_context(ch: Chapter) -> str:
     """
     if ch.is_chapter_scope:
         return f"""КОНТЕКСТ АУДИТА (охват: вся глава {ch.chapter_id})
-Проект: ZnT1. Охват: {ch.scope_label}; глава {ch.chapter}, все части.
+Проект: <PROJECT>. Охват: {ch.scope_label}; глава {ch.chapter}, все части.
+Профиль проекта: WORKFLOW/reports/project_profile.md (читать перед работой).
 Сценарий (EN-база, соседние реплики, номера строк) - файлы:
 {scope_scripts_text(ch)}
 Японский источник (JA - канон): {ch.source_chapter_glob}
@@ -1312,7 +1422,8 @@ def semantic_audit_context(ch: Chapter) -> str:
 каталоги и прошлые результаты в задание не входят."""
     inv = part_inventory(ch)
     return f"""КОНТЕКСТ АУДИТА ЧАСТИ
-Проект: ZnT1. Часть: {ch.part_id} (глава {ch.chapter}, часть {ch.part}).
+Проект: <PROJECT>. Часть: {ch.part_id} (глава {ch.chapter}, часть {ch.part}).
+Профиль проекта: WORKFLOW/reports/project_profile.md (читать перед работой).
 Сценарий (EN-база, соседние реплики, номера строк): {ch.script_rel}
 Японский источник (JA - канон): {ch.source_chapter_glob}
 Точные аргументы событий: {ch.source_events_glob}
@@ -3595,7 +3706,8 @@ def ask_confirmation(question: str) -> bool:
 def print_banner() -> None:
     say()
     say("=" * TERMINAL_WIDTH)
-    say("  ZnT1 - оркестратор рабочего процесса (промпты и действия)")
+    say("  <PROJECT> - оркестратор порта PS2-новеллы в Ren'Py (промпты и действия)")
+    say("  Профиль проекта: WORKFLOW/reports/project_profile.md")
     say("  Единица работы: часть главы RENPY_GAME/game/chapters/<N>/script-ch<N>_<M>.rpy")
     say("  Охват проверочных режимов: часть (по умолчанию) либо вся глава")
     say("=" * TERMINAL_WIDTH)
@@ -3883,8 +3995,9 @@ def self_test_sma() -> int:
     check("ACTIONS: у каждого есть исполняемая функция",
           all(callable(a.execute) for a in ACTIONS))
     check("TL-бакеты уникальны", len(set(TL_BUCKETS)) == len(TL_BUCKETS))
-    check("Границы глав осмыслены",
-          PROJECT_CHAPTER_MIN == 0 and PROJECT_CHAPTER_MAX >= 28)
+    check("Границы глав осмыслены (выведены из фактических папок)",
+          PROJECT_CHAPTER_MIN >= 0
+          and PROJECT_CHAPTER_MAX >= PROJECT_CHAPTER_MIN)
 
     # Чек-лист фаз
     phase_ids = [p.id for p in PROMPTS if p.id in PROMPT_PHASE_MAP]
@@ -3918,9 +4031,12 @@ def self_test_sma() -> int:
               for a in ACTIONS))
 
     # --- Охват «вся глава» (проверочные промпты и агрегированный чек-лист)
-    ch3c = with_scope(Chapter(chapter="3", part="2"), SCOPE_CHAPTER)
+    # Числа здесь — нейтральные тестовые фикстуры, не параметры игры.
+    test_chapter, test_part = "3", "2"
+    ch3c = with_scope(Chapter(chapter=test_chapter, part=test_part), SCOPE_CHAPTER)
     check("Охват: with_scope нормализует part в первую существующую часть",
-          ch3c.is_chapter_scope and ch3c.part == "1",
+          ch3c.is_chapter_scope
+          and ch3c.part in [p.part for p in ch3c.scope_parts],
           f"part={ch3c.part}")
     check("Охват: SMA главового каталога - WORKFLOW/reports/sma/ch<N>/chapter",
           ch3c.sma_rel == f"WORKFLOW/reports/sma/ch3/{CH_SCOPE_SMA_UNIT}"
@@ -3959,10 +4075,12 @@ def self_test_sma() -> int:
           not any(prompt_supports_chapter_scope(p) for p in PROMPTS
                   if p.id in {"first-launch", "continue", "port-part",
                               "voice-work", "resolve-decisions"}))
-    check("Цель: 2_4b - файл цели, папки глав - нет",
-          _target_is_file("2_4b") and _target_is_file("script-ch2_4b.rpy")
-          and _target_is_file("sp_l1")
-          and not _target_is_file("2") and not _target_is_file("extra"))
+    check("Цель: цель части и имя файла — файлы, папки глав — нет",
+          _target_is_file(f"{test_chapter}_{test_part}")
+          and _target_is_file(f"script-ch{test_chapter}_{test_part}.rpy")
+          and _target_is_file("sp_sample")
+          and not _target_is_file(test_chapter)
+          and not _target_is_file("extra"))
 
     ch_scope_texts = {p.id: generate_prompt(p, ch3c) for p in PROMPTS
                       if p.id in CHAPTER_SCOPE_PROMPTS}
@@ -4022,69 +4140,63 @@ def self_test_sma() -> int:
                         "pragmatic-c", "analyzer-phase1",
                         "analyzer-phase2")))
 
-    ch = Chapter(chapter="3", part="2")
+    ch = Chapter(chapter=test_chapter, part=test_part)
     check("Часть: скрипт по шаблону RENPY_GAME/game/chapters/<N>/script-ch<N>_<M>.rpy",
-          ch.script_rel == "RENPY_GAME/game/chapters/3/script-ch3_2.rpy",
+          ch.script_file_name == f"script-ch{ch.chapter}_{ch.part}.rpy"
+          and ch.script_rel == f"RENPY_GAME/game/chapters/{ch.chapter}/"
+                               f"{ch.script_file_name}",
           ch.script_rel)
-    check("Часть: источник = глава проекта + 1",
-          ch.source_chapter_glob.startswith("SOURCE/converted_resourses/chapters/chapter_04_"),
+    check("Часть: источник = проектная глава + сдвиг из конвенции профиля",
+          ch.source_chapter_number == int(ch.chapter) + SOURCE_CHAPTER_OFFSET,
           ch.source_chapter_glob)
     check("Пути SMA: WORKFLOW/reports/sma/ch<N>/<номер части>/ (прямые слэши)",
-          ch.sma_rel == "WORKFLOW/reports/sma/ch3/2" and "\\" not in ch.sma_rel,
+          ch.sma_rel == f"WORKFLOW/reports/sma/ch{ch.chapter}/{ch.part}"
+          and "\\" not in ch.sma_rel,
           ch.sma_rel)
-    check("Отчёт: единица - базовый номер части (5b -> 5.md, общий)",
-          Chapter(chapter="2", part="5b").report_rel == "WORKFLOW/reports/ch2/5.md",
-          Chapter(chapter="2", part="5b").report_rel)
-    check("Отчёт части 1 существует (WORKFLOW/reports/ch2/1.md)",
-          Chapter(chapter="2", part="1").report_rel == "WORKFLOW/reports/ch2/1.md"
-          and Chapter(chapter="2", part="1").report_exists,
-          Chapter(chapter="2", part="1").report_rel)
-    check("Отчёт 4b покрыт отчётом 4 (WORKFLOW/reports/ch2/4.md существует)",
-          Chapter(chapter="2", part="4b").report_rel == "WORKFLOW/reports/ch2/4.md"
-          and Chapter(chapter="2", part="4b").report_exists,
-          Chapter(chapter="2", part="4b").report_rel)
-    check("Отчёт главы 3 хранится под id главы (WORKFLOW/reports/ch3/1.md)",
-          Chapter(chapter="3", part="1").report_rel == "WORKFLOW/reports/ch3/1.md"
-          and Chapter(chapter="3", part="1").report_exists,
-          Chapter(chapter="3", part="1").report_rel)
-    check("SMA-каталог части хранится по номеру (WORKFLOW/reports/sma/ch3/1)",
-          Chapter(chapter="3", part="1").sma_rel == "WORKFLOW/reports/sma/ch3/1",
-          Chapter(chapter="3", part="1").sma_rel)
+    check("Отчёт: единица - базовый номер части (суффикс в отчёте <M>)",
+          Chapter(chapter=test_chapter, part="5b").report_rel
+          == f"WORKFLOW/reports/ch{test_chapter}/5.md")
+    check("Отчёт первой части хранится под id главы",
+          Chapter(chapter=test_chapter, part="1").report_rel
+          == f"WORKFLOW/reports/ch{test_chapter}/1.md")
+    check("Отчёт суффиксной части покрыт базовым номером",
+          Chapter(chapter=test_chapter, part="4b").report_rel
+          == f"WORKFLOW/reports/ch{test_chapter}/4.md")
+    check("SMA-каталог части хранится по номеру",
+          Chapter(chapter=test_chapter, part="1").sma_rel
+          == f"WORKFLOW/reports/sma/ch{test_chapter}/1")
 
-    chp = Chapter(chapter="2", part="4b")
+    chp = Chapter(chapter=test_chapter, part=f"{test_part}b")
     check("Часть с буквенным суффиксом: скрипт и part_id",
-          chp.script_rel == "RENPY_GAME/game/chapters/2/script-ch2_4b.rpy"
-          and chp.part_id == "ch2_4b",
+          chp.script_file_name == f"script-ch{chp.chapter}_{chp.part}.rpy"
+          and chp.part_id == f"ch{chp.chapter}_{chp.part}",
           f"{chp.script_rel} {chp.part_id}")
-    ch0 = Chapter(chapter="0", part="0")
-    check("Пролог: файл без номера части, part_id ch0",
-          ch0.script_rel == "RENPY_GAME/game/chapters/0/script-ch0.rpy"
-          and ch0.part_id == "ch0",
-          f"{ch0.script_rel} {ch0.part_id}")
-    che = Chapter(chapter="extra", part="sp_l1")
-    check("Глава extra: файл sp_l1.rpy, chapter_id chextra",
-          che.script_rel == "RENPY_GAME/game/chapters/extra/sp_l1.rpy"
-          and che.chapter_id == "chextra" and che.part_id == "sp_l1",
+    # Файл без суффикса части — общая конвенция, не признак конкретной главы.
+    ch_single = chapter_from_file(Path(test_chapter),
+                                  Path(f"script-ch{test_chapter}.rpy"))
+    check("Файл без суффикса части: первая часть, имя из файла",
+          ch_single.part_id == f"ch{test_chapter}"
+          and ch_single.script_file_name == f"script-ch{test_chapter}.rpy")
+    extra_part = "sp_sample"                  # нейтральный образец имени файла
+    che = Chapter(chapter="extra", part=extra_part)
+    check("Дополнительная глава: файл, chapter_id chextra",
+          che.script_rel == f"RENPY_GAME/game/chapters/extra/{extra_part}.rpy"
+          and che.chapter_id == "chextra" and che.part_id == extra_part,
           f"{che.script_rel} {che.chapter_id} {che.part_id}")
-    try:
-        rt = resolve_chapter("2_4b")
-        ok_rt = rt.script_rel == "RENPY_GAME/game/chapters/2/script-ch2_4b.rpy"
-    except targets.TargetError:
-        ok_rt = False
-    check("Резолвер: 2_4b -> script-ch2_4b.rpy", ok_rt)
-    try:
-        rt = resolve_chapter("script-ch2_4b")
-        ok_rt = rt.part_id == "ch2_4b"
-    except targets.TargetError:
-        ok_rt = False
-    check("Резолвер: имя файла без расширения -> та же часть", ok_rt)
-    try:
-        rt = resolve_chapter("sp_l1")
-        ok_rt = (rt.script_rel == "RENPY_GAME/game/chapters/extra/sp_l1.rpy"
-                 and rt.part_id == "sp_l1")
-    except targets.TargetError:
-        ok_rt = False
-    check("Резолвер: sp_l1 -> глава extra", ok_rt)
+    # Резолвер требует фактических файлов; в пустом шаблоне их может не быть.
+    resolver_note = ""
+    resolver_target = f"{test_chapter}_{test_part}"
+    chapter_folder = Path(ROOT) / "RENPY_GAME" / "game" / "chapters" / test_chapter
+    if chapter_folder.is_dir() and any(chapter_folder.glob("*.rpy")):
+        try:
+            rt = resolve_chapter(resolver_target)
+            ok_rt = rt.part_id == f"ch{test_chapter}_{test_part}"
+        except targets.TargetError:
+            ok_rt = False
+    else:
+        ok_rt = True
+        resolver_note = "нет фактических файлов — проверка пропущена"
+    check("Резолвер: цель части -> та же часть", ok_rt, resolver_note)
 
     run_a = new_audit_run_id(ch)
     pattern = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
@@ -4194,15 +4306,15 @@ USAGE = """\
   python WORKFLOW/agent_workflow.py --help
       Эта справка.
 
-ЦЕЛЬ --chapter (как в TOOLS/chapter_pipeline.py):
-  2                                    вся глава (папка RENPY_GAME/game/chapters/2/)
-  extra                                глава тундэре/дэре (RENPY_GAME/game/chapters/extra/)
-  2_4b                                 часть 4b главы 2 (script-ch2_4b.rpy)
-  2_4                                  часть 4 главы 2 (script-ch2_4.rpy)
-  script-ch2_5b.rpy / script-ch2_5b    имя файла (ищется по всем главам)
-  sp_l1                                файл главы extra
-  RENPY_GAME/game/chapters/2/script-ch2_4b.rpy    путь от корня проекта
---part M добавляется к --chapter: --chapter 2 --part 4b == --chapter 2_4b.
+ЦЕЛЬ --chapter (как в TOOLS/chapter_pipeline.py; имена глав/частей — из профиля):
+  <N>                                  вся глава (папка RENPY_GAME/game/chapters/<N>/)
+  <доп.глава>                          глава дополнительных сцен
+  <N>_<M>                              часть M главы N (script-ch<N>_<M>.rpy)
+  <N>_<M><суффикс>                     часть с буквенным суффиксом
+  script-ch<N>_<M>.rpy / script-ch<N>_<M>    имя файла (ищется по всем главам)
+  <файл доп.главы>                     файл дополнительной главы
+  RENPY_GAME/game/chapters/<N>/script-ch<N>_<M>.rpy   путь от корня проекта
+--part M добавляется к --chapter: --chapter <N> --part <M> == --chapter <N>_<M>.
 Цель должна называть СУЩЕСТВУЮЩУЮ часть (исключение - пустая папка главы:
 берется первая часть к созданию, режим first-launch). Для цели-папки с
 несколькими частями берётся первая по списку; в интерактиве показывается
@@ -4216,15 +4328,15 @@ USAGE = """\
   С --scope chapter сочетаются ТОЛЬКО проверочные промпты (translate-edit,
   full-audit, grammar-audit, style-audit, humanizer, encoding-check,
   pragmatic-c, analyzer-phase1, analyzer-phase2); цель обязана быть папкой
-  главы (--part и цели вида 2_4b запрещены).
+  главы (--part и цели вида <N>_<M> запрещены).
 
 Примеры:
-  python WORKFLOW/agent_workflow.py --prompt port-part --chapter 2 --part 4b
-  python WORKFLOW/agent_workflow.py --prompt port-part --chapter 2_4b
+  python WORKFLOW/agent_workflow.py --prompt port-part --chapter <N> --part <M>
+  python WORKFLOW/agent_workflow.py --prompt port-part --chapter <N>_<M>
   python WORKFLOW/agent_workflow.py --prompt first-launch --chapter 9
   python WORKFLOW/agent_workflow.py --action chapter-state --chapter 5
   python WORKFLOW/agent_workflow.py --action phase-checklist --chapter 3
-  python WORKFLOW/agent_workflow.py --prompt port-part --chapter script-ch2_5b.rpy
+  python WORKFLOW/agent_workflow.py --prompt port-part --chapter script-ch<N>_<M>.rpy
   python WORKFLOW/agent_workflow.py --prompt grammar-audit --chapter 3 --scope chapter
   python WORKFLOW/agent_workflow.py --action phase-checklist --chapter 3 --scope chapter
 """
@@ -4283,11 +4395,11 @@ def parse_cli(argv: list[str]) -> dict | int:
                         "цифры, _.-): например WORKFLOW/reports/tasks/prompts/S1.md")
                     return 2
             if arg == "--part":
-                # часть свободно: цифры, буквенный суффикс (4b) или имя
-                # файла extra (sp_l1)
+                # часть свободно: цифры, буквенный суффикс (<M>) или имя
+                # файла дополнительной главы (sp_<имя>)
                 if not re.fullmatch(r"[A-Za-z0-9_]+", value):
                     say(f"  --part ожидает номер части (можно с буквенным "
-                        f"суффиксом: 4b) или имя файла extra (sp_l1), "
+                        f"суффиксом: <M>) или имя файла доп. главы (sp_<имя>), "
                         f"получено: {value}")
                     return 2
             options[arg[2:]] = value
@@ -4319,11 +4431,11 @@ def _target_is_file(raw: str) -> bool:
     """True, если цель называет конкретную часть/файл, а не папку главы."""
     if raw.endswith(".rpy") or "/" in raw or "\\" in raw:
         return True
-    if re.fullmatch(r"\d+_[A-Za-z0-9]+", raw):            # 2_4, 2_4b
+    if re.fullmatch(r"\d+_[A-Za-z0-9]+", raw):            # <N>_<M>
         return True
-    if re.fullmatch(r"script-ch\d+(_\w+)?(\.rpy)?", raw):  # script-ch2_5b
+    if re.fullmatch(r"script-ch\d+(_\w+)?(\.rpy)?", raw):  # script-ch<N>_<M>
         return True
-    if re.fullmatch(r"sp_\w+", raw):                       # sp_l1
+    if re.fullmatch(r"sp_\w+", raw):                       # sp_<имя>
         return True
     return False
 
@@ -4331,13 +4443,14 @@ def _target_is_file(raw: str) -> bool:
 def cli_resolve_chapter(options: dict) -> Chapter | int:
     """Собрать Chapter из --chapter/--part/--scope (свободная цель).
 
-    Цель --chapter: 2 | extra | 2_4b | script-ch2_5b.rpy | sp_l1 | путь.
+    Цель --chapter: <N> | <доп.глава> | <N>_<M> | script-ch<N>_<M>.rpy |
+    <файл доп.главы> | путь.
     --part (если задан) добавляется к --chapter:
-      --chapter 2 --part 4b  ==  --chapter 2_4b;
-      --chapter extra --part sp_l1  ==  --chapter sp_l1.
+      --chapter <N> --part <M>  ==  --chapter <N>_<M>;
+      --chapter <доп.глава> --part <файл>  ==  --chapter <файл>.
     --scope chapter накладывает на разрешённый результат охват «вся глава»:
-    цель обязана быть папкой главы (--part и цели вида 2_4b запрещены).
-    По умолчанию (без --chapter и --part) - пролог.
+    цель обязана быть папкой главы (--part и цели вида <N>_<M> запрещены).
+    По умолчанию (без --chapter и --part) - первая глава проекта.
     Возвращает Chapter либо код ошибки (2).
     """
     chapter = options.get("chapter")
@@ -4348,20 +4461,20 @@ def cli_resolve_chapter(options: dict) -> Chapter | int:
             "папкой главы (--chapter <глава>).")
         return 2
     if chapter is None and part is None:
-        raw = str(PROJECT_CHAPTER_MIN)          # по умолчанию - пролог
+        raw = str(PROJECT_CHAPTER_MIN)   # первая глава из фактических папок
     elif part is not None:
         if chapter is None:
             say("  --part задан без --chapter: укажите --chapter <глава>.")
             return 2
         if str(chapter) == "extra":
-            raw = str(part)                     # файл внутри extra: sp_l1
+            raw = str(part)          # файл внутри дополнительной главы
         else:
             raw = f"{chapter}_{part}"
     else:
         raw = str(chapter)
     if scope == SCOPE_CHAPTER and _target_is_file(raw):
         say(f"  --scope chapter требует цель-папку главы, получено: {raw}")
-        say("  Уберите часть из цели (2_4b -> 2).")
+        say("  Уберите часть из цели (<N>_<M> -> <N>).")
         return 2
     try:
         ch = resolve_chapter(raw)

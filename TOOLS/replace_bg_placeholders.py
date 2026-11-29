@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ZnT1 remaster - replace background placeholders id(K) with real names
+Remaster template - replace background placeholders id(K) with real names
 (skill: assets).
 
 Как это работает
     В скриптах части фон/CG без сопоставления пишется заглушкой:
 
-        $ fade_fx("id(1145)")
-        $ dissolve_fx("id(148)", type="cg")
+        $ fade_fx("id(K)")
+        $ dissolve_fx("id(K)", type="cg")
 
     Человек заполняет колонку filename в WORKFLOW/references/image_id_map.csv, после
     чего скрипт подставляет реальные имена во всех .rpy:
 
-        $ fade_fx("bg_tristania_night")
+        $ fade_fx("bg_<name>")
 
 Запуск (из корня проекта):
     python TOOLS/replace_bg_placeholders.py            # dry-run: что найдено

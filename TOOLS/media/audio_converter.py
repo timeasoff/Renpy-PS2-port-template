@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Конвертер голосов для pipeline ремастера (ZnT2; изначально — ZnT1).
+Конвертер голосов для pipeline ремастера (<PROJECT>).
 
-ZnT2: дорожки лежат в `SOURCE/converted_resourses/voices_wav/`, сценарии глав появляются только
+Дорожки лежат в `SOURCE/converted_resourses/voices_wav/`, сценарии глав появляются только
 в Stage 6. Поэтому в `check`/`convert` есть `--scope auto`: если в `RENPY_GAME/game/chapters`
 есть строки `voice`, используется сценарий; otherwise источником работает
 `WORKFLOW/references/voice_id_map.csv` (черновой манифест Stage 2).
@@ -27,8 +27,8 @@ python TOOLS/check_project.py (иначе E3 «voice без ogg»).
 
   python TOOLS/media/audio_converter.py check
   python TOOLS/media/audio_converter.py check --only ch3
-  python TOOLS/media/audio_converter.py scan --chapter 3
-  python TOOLS/media/audio_converter.py convert --apply --chapter 3 --jobs 4
+  python TOOLS/media/audio_converter.py scan --chapter <chapter>
+  python TOOLS/media/audio_converter.py convert --apply --chapter <chapter> --jobs 4
 
 Отчёты: WORKFLOW/reports/voice_check.md (check), WORKFLOW/reports/voice_convert.md (convert),
 WORKFLOW/reports/voice_scan_<ch>.md + WORKFLOW/reports/voice_map_draft_<ch>.csv (scan)
@@ -70,14 +70,14 @@ WAV_ID_RE = re.compile(r"VOICE_ID\.BIN_([0-9A-Fa-f]{8})\.wav$", re.I)
 VOICE_LINE_RE = re.compile(r'^\s*voice\s+"([^"]+)"')
 SRC_VOICE_RE = re.compile(r"\[voice\s+(\d+)\]")
 DEFINE_RE = re.compile(r"^\s*define\s+([A-Za-z_]\w*)\s*=\s*Character")
-# ch3_s_001 / ch3.2_s_001 / sp_l1_s_003-2 -> говорящий s
+# ch<N>_s_001 / ch<N>.<M>_s_001 / sp_l<N>_s_003-2 -> говорящий s
 SPEAKER_RE = re.compile(r"^(?:ch\d+(?:\.\d+)?|sp(?:_l\d+)?)_(.+?)_\d+")
-# Stage 2, ZnT2: speaker-коды ещё не назначены; имя-заглушка по voice id.
+# Stage 2: speaker-коды ещё не назначены; имя-заглушка по voice id.
 PROVISIONAL_RE = re.compile(r"^v\d{5}$")
 
 
 def apply_cli_paths(args):
-    """ZnT2: CLI may override root-relative paths without changing logic."""
+    """CLI may override root-relative paths without changing logic."""
     global WAV_DIR, MANIFEST, OUT_DIR, SRC_DIR, REPORT, CHECK_REPORT
     for arg, name in (("wav_dir", "WAV_DIR"), ("manifest", "MANIFEST"),
                       ("out", "OUT_DIR"), ("source_dir", "SRC_DIR")):
@@ -106,7 +106,7 @@ def wav_index():
     unparsed = []
     if not os.path.isdir(WAV_DIR):
         return index, unparsed
-    # os.walk: SOURCE/converted_resourses/voices_wav in ZnT2, flat wav_files/wav_source in ZnT1.
+    # os.walk: SOURCE/converted_resourses/voices_wav in the template, or flat wav_files/wav_source in older layouts.
     for dirpath, _dirs, files in os.walk(WAV_DIR):
         for name in sorted(files):
             full = os.path.join(dirpath, name)
@@ -652,7 +652,7 @@ def cmd_scan(args):
 # ---------------------------------------------------------------- CLI
 def main():
     ap = argparse.ArgumentParser(
-        description="Voices ZnT2: check / convert / scan "
+        description="Voices: check / convert / scan "
                     "(SOURCE/converted_resourses/voices_wav -> RENPY_GAME/game/audio/voices)")
     sub = ap.add_subparsers(dest="cmd")
 
@@ -690,7 +690,7 @@ def main():
     p.add_argument("--chapter", type=int, default=None,
                    help="project chapter N (source N + --source-offset)")
     p.add_argument("--source-offset", type=int, default=0,
-                   help="ZnT2: 0; ZnT1 legacy: 1 (chapter_{N+1})")
+                   help="0: source chapter matches project; 1: legacy offset (source chapter = N+1)")
     p.add_argument("--source", default=None, help="path to source txt")
     p.add_argument("--script", action="append", default=None,
                    help="path to .rpy (repeatable)")

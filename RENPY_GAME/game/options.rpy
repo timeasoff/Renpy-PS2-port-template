@@ -169,11 +169,11 @@ init python:
 # ОСНОВНЫЕ НАСТРОЙКИ ИГРЫ
 # ============================================
 
-# Stage 4: ZnT2 branding. EN title is a neutral PROVISIONAL label: S12 gives
-# only a romanization of the JA title, not an official English localization.
-define build.name = "ZnT2"
-define config.version = "0.1.0"
-define config.name = _("ZnT2 - The Familiar of Zero 2 (Unofficial remaster)")
+# Обезличенный брендинг шаблона: при порте подставьте название проекта
+# из профиля (<PROJECT>); реальный заголовок JA в общие файлы не пишется.
+define build.name = "<PROJECT>"
+define config.version = "0.0.1"
+define config.name = _("<PROJECT> — порт PS2-визуальной новеллы")
 
 # Verified unchanged: matches audio_converter.py output naming.
 define config.voice_filename_format = "audio/voices/{filename}.ogg"
@@ -224,7 +224,7 @@ default preferences.afm_time = 15
 # СБОРКА
 # ============================================
 
-define config.save_directory = "ZnT1-1777760105"
+define config.save_directory = "project-vn-port"
 define config.window_icon = "gui/window_icon.png"
 
-define build.itch_project = "timeasoff/zero-no-tsukaima-remaster-1"
+define build.itch_project = "<PROJECT>"

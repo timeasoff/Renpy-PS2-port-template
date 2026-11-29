@@ -2,7 +2,7 @@
 """
 Форматтер WAV -> OGG для звуков PS2 (TOOLS/media).
 
-Без аргументов (ZnT2): берёт все sfx_<ID>.wav из SOURCE/unused_resourses/sfx и
+Без аргументов: берёт все sfx_<ID>.wav из SOURCE/unused_resourses/sfx и
 пишет sfx_<ID>.ogg в RENPY_GAME/game/audio/sfx рабочей игры. Уже существующие .ogg
 НЕ перезаписываются (рабочие звуки menu.ogg, blow.ogg и т.д. не трогаются).
 
@@ -13,7 +13,7 @@
     --src DIR      откуда брать WAV (по умолчанию SOURCE/unused_resourses/sfx)
     --out DIR      куда писать OGG (по умолчанию RENPY_GAME/game/audio/sfx)
     --quality N    качество libvorbis, по умолчанию 5 (как у голосов проекта)
-    --ids 57,63    только указанные ID
+    --ids <id1>,<id2>  только указанные ID
     --force        перезаписать уже существующие .ogg
     --dry-run      только показать план
 
@@ -29,8 +29,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# ZnT2: decoded SFX/BGM live in SOURCE/unused_resourses/sfx (Stage 1B); output goes
-# into the game's dynamic media folder, never into ZnT1_MEDIA.
+# Decoded SFX/BGM live in SOURCE/unused_resourses/sfx (Stage 1B); output goes
+# into the game's dynamic media folder, never into a project-specific media folder.
 DEFAULT_SRC = ROOT / "SOURCE" / "unused_resourses" / "sfx"
 DEFAULT_OUT = ROOT / "RENPY_GAME" / "game" / "audio" / "sfx"
 ID_RE = re.compile(r"^sfx_(\d+)\.wav$", re.I)
@@ -58,7 +58,7 @@ def main():
     ap.add_argument("--quality", type=int, default=5)
     ap.add_argument("--ids", default=None)
     ap.add_argument("--name-template", default="sfx_{id:04d}",
-                    help="output stem; use 't{id}' for ZnT2 BGM tracks")
+                    help="output stem; use 't{id}' for BGM tracks")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()

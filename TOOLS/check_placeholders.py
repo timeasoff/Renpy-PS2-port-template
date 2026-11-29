@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Проверка заглушек и незаполненных мест в проекте ZnT1.
+Проверка заглушек и незаполненных мест в проекте <PROJECT>.
 
 Проверяет:
 - id(K) заглушки в .rpy файлах (должны быть заменены на имена из image_id_map.csv)
@@ -13,7 +13,7 @@
     python TOOLS/check_placeholders.py [--chapter ЦЕЛЬ] [--verbose]
 
 ЦЕЛЬ (см. TOOLS/targets.py):
-    2 | extra | 0 | 2_4b | 2_5* | script-ch2_5b.rpy | sp_l1 | RENPY_GAME/game/chapters/2/script-ch2_4b.rpy
+    <chapter> | extra | <chapter>_<part> | <chapter>_<part>* | script-ch<chapter>_<part>.rpy | <name> | RENPY_GAME/game/chapters/<chapter>/script-ch<chapter>_<part>.rpy
 """
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ class PlaceholderChecker:
     """Проверка заглушек и незаполненных мест."""
 
     # Паттерны
-    RE_ID_PLACEHOLDER = re.compile(r'\bid\((\d+)\)')  # id(123)
+    RE_ID_PLACEHOLDER = re.compile(r'\bid\((\d+)\)')  # id(K)
     RE_TODO = re.compile(r'\b(TODO|FIXME|XXX|HACK)\b', re.IGNORECASE)
     RE_EMPTY_NEW = re.compile(r'new\s+""')  # Пустой перевод
     RE_STUB = re.compile(r'\b(STUB|PLACEHOLDER)\b', re.IGNORECASE)
@@ -222,8 +222,8 @@ class PlaceholderChecker:
     def run(self, chapter: Optional[str] = None) -> PlaceholderResult:
         """Запустить проверки.
 
-        chapter — цель: номер главы ('2'), часть ('2_4b'), имя файла
-        ('script-ch2_5b.rpy', 'sp_l1'), папка ('extra'); None = весь проект.
+        chapter — цель: номер главы ('<chapter>'), часть ('<chapter>_<part>'), имя файла
+        ('script-ch<chapter>_<part>.rpy', '<name>'), папка ('extra'); None = весь проект.
         """
         if chapter is not None:
             try:
@@ -249,7 +249,7 @@ def main() -> int:
     ensure_safe_output()
     parser = argparse.ArgumentParser(description="Проверка заглушек")
     parser.add_argument("--chapter", type=str,
-                        help="Цель: 2 | extra | 2_4b | script-ch2_5b.rpy | sp_l1 (пусто = весь проект)")
+                        help="Цель: <chapter> | extra | <chapter>_<part> | script-ch<chapter>_<part>.rpy | <name> (пусто = весь проект)")
     parser.add_argument("--verbose", "-v", action="store_true", help="Подробный вывод")
     parser.add_argument("--no-report", action="store_true", help="Не писать отчёт")
     args = parser.parse_args()

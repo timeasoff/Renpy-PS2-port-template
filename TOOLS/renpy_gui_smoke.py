@@ -37,7 +37,8 @@ import time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME_DIR = os.path.join(REPO, "RENPY_GAME", "game")
 TL_DIR = os.path.join(GAME_DIR, "tl")
-RENPY_SH = "/opt/renpy/renpy.sh"
+# Путь к SDK задаётся окружением; стандартный путь в контейнере — fallback.
+RENPY_SH = os.environ.get("RENPY_SH") or shutil.which("renpy") or "/opt/renpy/renpy.sh"
 NOOP_EDITOR = os.path.join(REPO, "TOOLS", "renpy_noop_editor.py")
 SHOT_DIR = os.path.join(REPO, ".tmp", "renpy_gui")
 FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
