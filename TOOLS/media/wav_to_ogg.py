@@ -2,7 +2,7 @@
 """
 Форматтер WAV -> OGG для звуков PS2 (TOOLS/media).
 
-Без аргументов: берёт все sfx_<ID>.wav из SOURCE/unused_resourses/sfx и
+Без аргументов: берёт все sfx_<ID>.wav из SOURCE/unused_resources/sfx и
 пишет sfx_<ID>.ogg в RENPY_GAME/game/audio/sfx рабочей игры. Уже существующие .ogg
 НЕ перезаписываются (уже используемые рабочие звуки не трогаются).
 
@@ -10,7 +10,7 @@
 
 Опции:
 
-    --src DIR      откуда брать WAV (по умолчанию SOURCE/unused_resourses/sfx)
+    --src DIR      откуда брать WAV (по умолчанию SOURCE/unused_resources/sfx)
     --out DIR      куда писать OGG (по умолчанию RENPY_GAME/game/audio/sfx)
     --quality N    качество libvorbis, по умолчанию 5 (как у голосов проекта)
     --ids <id1>,<id2>  только указанные ID
@@ -29,9 +29,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# Decoded SFX/BGM live in SOURCE/unused_resourses/sfx (Stage 1B); output goes
+# Decoded SFX/BGM live in SOURCE/unused_resources/sfx (Stage 1B); output goes
 # into the game's dynamic media folder, never into a project-specific media folder.
-DEFAULT_SRC = ROOT / "SOURCE" / "unused_resourses" / "sfx"
+DEFAULT_SRC = ROOT / "SOURCE" / "unused_resources" / "sfx"
+if not DEFAULT_SRC.parent.is_dir():  # старое имя папки
+    DEFAULT_SRC = ROOT / "SOURCE" / "unused_resourses" / "sfx"
 DEFAULT_OUT = ROOT / "RENPY_GAME" / "game" / "audio" / "sfx"
 ID_RE = re.compile(r"^sfx_(\d+)\.wav$", re.I)
 

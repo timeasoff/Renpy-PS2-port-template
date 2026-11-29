@@ -18,7 +18,7 @@
 
     define audio.sfx_<id> = "audio/sfx/sfx_<id>.ogg"
 
-Исходники SOURCE/converted_resourses/ и уже существующие звуки RENPY_GAME/game/audio/ НЕ трогаются.
+Исходники SOURCE/decoded_resources/ и уже существующие звуки RENPY_GAME/game/audio/ НЕ трогаются.
 
 Использование:
     python TOOLS/media/insert_se_events.py            # применить

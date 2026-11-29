@@ -23,7 +23,7 @@ Checks
   W3  unbalanced quote on a script line (possible multi-line dialogue)
   W4  unknown speaker identifier in RENPY_GAME/game/chapters/ (character has no `define`)
   W5  translatable string OUTSIDE RENPY_GAME/game/chapters/ without tl entry (UI/screens)
-  I1  chapter string counts vs talk counts in SOURCE/converted_resourses/chapter_stats.json
+  I1  chapter string counts vs talk counts in SOURCE/decoded_resources/chapter_stats.json
 
    E9  invalid / duplicate rows in WORKFLOW/references/image_id_map.csv
    E10 placeholder id(K) in a script that is not in image_id_map.csv
@@ -53,7 +53,13 @@ GAME = os.path.join(ROOT, "RENPY_GAME", "game")
 TL_DIR = os.path.join(GAME, "tl")
 CHAPTERS = os.path.join(GAME, "chapters")
 VOICES_DIR = os.path.join(GAME, "audio", "voices")
-_CONV = os.path.join(ROOT, "SOURCE", "converted_resourses")
+_CONV = os.path.join(ROOT, "SOURCE", "decoded_resources")
+if not os.path.isdir(_CONV):  # старые проекты
+    for _legacy in ("decoded_resourses", "converted_resourses"):
+        _p = os.path.join(ROOT, "SOURCE", _legacy)
+        if os.path.isdir(_p):
+            _CONV = _p
+            break
 CHAPTER_STATS = os.path.join(_CONV, "text", "chapter_stats.json")
 if not os.path.isfile(CHAPTER_STATS):
     CHAPTER_STATS = os.path.join(_CONV, "chapter_stats.json")

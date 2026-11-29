@@ -11,9 +11,9 @@
 
 **Вход:** архив сцен в зоне источника (например `SOURCE/sceneid/<SCENE_ID>*.BIN`;
 реальные имена и число записей — из профиля).
-**Выход:** `SOURCE/converted_resourses/text/` — `scripts/`, `chapters/`,
+**Выход:** `SOURCE/decoded_resources/text/` — `scripts/`, `chapters/`,
 `events_full/`, `all_dialogues.txt`, `chapter_map.txt`, `chapter_stats.json`,
-`_diagnostics/`; описание форматов — `SOURCE/converted_resourses/README.md`.
+`_diagnostics/`; описание форматов — `SOURCE/decoded_resources/README.md`.
 Допускается и плоская раскладка без `text/`.
 **Инструменты:** утилиты из `TOOLS/` (дизассемблер сцен, сборщик источника,
 верификатор извлечения, при необходимости — восстановитель сырых потоков);
@@ -127,14 +127,14 @@ def deinterleave(d, k):
 ## 4. Выходные файлы
 
 ```
-SOURCE/converted_resourses/text/scripts/SCENE_NNNN.txt             все сцены, read-only канон
-SOURCE/converted_resourses/text/chapters/chapter_NN_<имя>.txt      читаемые главы
-SOURCE/converted_resourses/text/events_full/chapter_NN_<имя>.txt   все события с сырыми аргументами
-SOURCE/converted_resourses/text/all_dialogues.txt                  все реплики с [voice N]
-SOURCE/converted_resourses/text/chapter_map.txt                    глава → диапазон сцен
-SOURCE/converted_resourses/text/chapter_stats.json                 счётчики
-SOURCE/converted_resourses/README.md                               описание форматов
-SOURCE/converted_resourses/text/_diagnostics/chapter_grouping.txt
+SOURCE/decoded_resources/text/scripts/SCENE_NNNN.txt             все сцены, read-only канон
+SOURCE/decoded_resources/text/chapters/chapter_NN_<имя>.txt      читаемые главы
+SOURCE/decoded_resources/text/events_full/chapter_NN_<имя>.txt   все события с сырыми аргументами
+SOURCE/decoded_resources/text/all_dialogues.txt                  все реплики с [voice N]
+SOURCE/decoded_resources/text/chapter_map.txt                    глава → диапазон сцен
+SOURCE/decoded_resources/text/chapter_stats.json                 счётчики
+SOURCE/decoded_resources/README.md                               описание форматов
+SOURCE/decoded_resources/text/_diagnostics/chapter_grouping.txt
 
 Плоская раскладка без `text/` тоже поддерживается утилитами (см. AGENTS.md §2);
 конкретный путь берётся из фактической структуры `SOURCE/` и профиля проекта.

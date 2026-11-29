@@ -1,5 +1,5 @@
 # RENPY_GAME/game/characters.rpy -- ZnT2 cast (Stage 4).
-# Source of speaking codes: JA canon, SOURCE/converted_resourses/events_full/*.txt,
+# Source of speaking codes: JA canon, SOURCE/decoded_resources/events_full/*.txt,
 #   DISPNAME ... name=<JA> [voice=N] tagname=dispname (39 unique JA names).
 #   See WORKFLOW/reports/cast_progress.md for counts, voice-id ranges and status.
 # EN display names are PROVISIONAL until Stage 5: romanizations of Japanese

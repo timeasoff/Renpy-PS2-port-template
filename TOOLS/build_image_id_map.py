@@ -4,7 +4,7 @@
 Remaster template - build/refresh WORKFLOW/references/image_id_map.csv (skill: assets).
 
 Что делает
-    Сканирует SOURCE/converted_resourses/chapters/*.txt и собирает ВСЕ id картинок:
+    Сканирует SOURCE/decoded_resources/chapters/*.txt и собирает ВСЕ id картинок:
         [BG       stage    image=+K, ...]   -> kind=bg
         [EVENT_CG event    image=+K, ...]   -> kind=cg
         [SPRITE   layN     image=+K, ...]   -> kind=chara   (только с --include-chara)
@@ -35,7 +35,13 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_CONV = os.path.join(ROOT, "SOURCE", "converted_resourses")
+_CONV = os.path.join(ROOT, "SOURCE", "decoded_resources")
+if not os.path.isdir(_CONV):  # старые проекты
+    for _legacy in ("decoded_resourses", "converted_resourses"):
+        _p = os.path.join(ROOT, "SOURCE", _legacy)
+        if os.path.isdir(_p):
+            _CONV = _p
+            break
 # Поддерживаем обе раскладки: тексты в text/chapters (шаблон) и chapters (старые проекты).
 SRC_DIR = os.path.join(_CONV, "text", "chapters")
 if not os.path.isdir(SRC_DIR):
@@ -162,7 +168,7 @@ def build(include_chara, dry_run):
     header = [
         "# WORKFLOW/references/image_id_map.csv - id картинок PS2 -> имя в ремастере",
         "# Колонки: image_id,kind,filename,source,notes,uses,chapters",
-        "#   image_id - K из image=+K в SOURCE/converted_resourses/chapters/*.txt",
+        "#   image_id - K из image=+K в SOURCE/decoded_resources/chapters/*.txt",
         "#   kind     - bg | cg | chara (составные виды через |)",
         "#   filename - ИМЯ В ПРОЕКТЕ: голое базовое имя без пути и расширения;",
         "#              заполняется по доказательной сверке с PS2/эталоном (fade_fx(\"<name>\"),",

@@ -95,11 +95,11 @@ ACCEPTABLE ADAPTATION / USER DECISION / ???).
 ```text
 SOURCE/
   original_resources/   исходные архивы и RAW-скрипты сцен
-  converted_resourses/
+  decoded_resources/
     text/chapters/      читанные главы: реплики + события в порядке источника
     text/events_full/   ВСЕ вызовы с сырыми аргументами
     images/ music_wav/ sounds_wav/ voices_wav/   декодированные ресурсы
-  unused_resourses/     неиспользованные ресурсы
+  unused_resources/     неиспользованные ресурсы
 WORKFLOW/references/    таблицы соответствия сцен/реплик/ресурсов
 ```
 

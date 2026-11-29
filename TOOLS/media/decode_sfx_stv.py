@@ -39,10 +39,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 # Распакованные звуки: sounds_wav в шаблоне, sound в старых проектах.
-DEFAULT_SRC = ROOT / "SOURCE" / "converted_resourses" / "sounds_wav"
+_src_root = ROOT / "SOURCE" / "decoded_resources"
+if not _src_root.is_dir():  # старые проекты
+    for _legacy in ("decoded_resourses", "converted_resourses"):
+        _p = ROOT / "SOURCE" / _legacy
+        if _p.is_dir():
+            _src_root = _p
+            break
+DEFAULT_SRC = _src_root / "sounds_wav"
 if not DEFAULT_SRC.is_dir():
-    DEFAULT_SRC = ROOT / "SOURCE" / "converted_resourses" / "sound"
-DEFAULT_OUT = ROOT / "SOURCE" / "unused_resourses" / "sfx"
+    DEFAULT_SRC = _src_root / "sound"
+DEFAULT_OUT = ROOT / "SOURCE" / "unused_resources" / "sfx"
+if not DEFAULT_OUT.parent.is_dir():  # старое имя папки
+    DEFAULT_OUT = ROOT / "SOURCE" / "unused_resourses" / "sfx"
 REPORT = ROOT / "WORKFLOW" / "reports" / "sfx_decode.md"
 
 BLOCK = 0x1000  # реальный interleave, подобран по эталонным звукам

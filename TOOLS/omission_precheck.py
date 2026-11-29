@@ -58,7 +58,13 @@ ROOT = Path(__file__).parent.parent
 GAME = ROOT / "RENPY_GAME" / "game"
 CHAPTERS_DIR = GAME / "chapters"
 TL_RU_DIR = GAME / "tl" / "russian"
-_CONV = ROOT / "SOURCE" / "converted_resourses"
+_CONV = ROOT / "SOURCE" / "decoded_resources"
+if not _CONV.is_dir():  # старые проекты
+    for _legacy in ("decoded_resourses", "converted_resourses"):
+        _p = ROOT / "SOURCE" / _legacy
+        if _p.is_dir():
+            _CONV = _p
+            break
 SRC_DIR = _CONV / "text" / "chapters"
 if not SRC_DIR.is_dir():
     SRC_DIR = _CONV / "chapters"

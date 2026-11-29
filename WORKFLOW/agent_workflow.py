@@ -69,6 +69,18 @@ from pathlib import Path
 from typing import Callable
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def decoded_source(*parts: str) -> str:
+    """Путь в зоне декодированного источника (старые имена — fallback)."""
+    new = os.path.join(ROOT, "SOURCE", "decoded_resources", *parts)
+    if os.path.exists(new):
+        return new
+    for legacy in ("decoded_resourses", "converted_resourses"):
+        old = os.path.join(ROOT, "SOURCE", legacy, *parts)
+        if os.path.exists(old):
+            return old
+    return new
 # Скрипт лежит в WORKFLOW/; инструменты — в TOOLS/.
 sys.path.insert(0, os.path.join(ROOT, "TOOLS"))
 import targets  # TOOLS/targets.py: разрешение цели (<N> | <N>_<M> | файл | <доп.глава>)
@@ -110,7 +122,7 @@ def _extra_source_numbers() -> list[int]:
 
     Числа не зашиты: они читаются из фактических имён файлов источника.
     """
-    folder = os.path.join(ROOT, "SOURCE", "converted_resourses", "chapters")
+    folder = decoded_source("chapters")
     if not os.path.isdir(folder):
         return []
     used = {n + SOURCE_CHAPTER_OFFSET for n in _CHAPTER_NUMBERS}
@@ -151,7 +163,7 @@ BG_TOOL = os.path.join("TOOLS", "replace_bg_placeholders.py")
 VOICE_TOOL = os.path.join("TOOLS", "media", "audio_converter.py")
 IMAGE_MAP_CSV = os.path.join("WORKFLOW", "references", "image_id_map.csv")
 PS2_TO_RENPY_CSV = os.path.join("WORKFLOW", "references", "ps2_to_renpy.csv")
-STATS_FILE = os.path.join(ROOT, "SOURCE", "converted_resourses", "chapter_stats.json")
+STATS_FILE = decoded_source("chapter_stats.json")
 
 # ============================================================================
 # УТИЛИТЫ ВЫВОДА
@@ -439,14 +451,14 @@ class Chapter:
         pattern = (_number_glob(_extra_source_numbers())
                    if self.source_chapter_number is None
                    else f"{self.source_chapter_number:02d}")
-        return f"SOURCE/converted_resourses/chapters/chapter_{pattern}_*.txt"
+        return f"SOURCE/decoded_resources/chapters/chapter_{pattern}_*.txt"
 
     @property
     def source_events_glob(self) -> str:
         pattern = (_number_glob(_extra_source_numbers())
                    if self.source_chapter_number is None
                    else f"{self.source_chapter_number:02d}")
-        return f"SOURCE/converted_resourses/events_full/chapter_{pattern}_*.txt"
+        return f"SOURCE/decoded_resources/events_full/chapter_{pattern}_*.txt"
 
     # --- переводные файлы (оба языка, плоские бакеты) ---
     @property
@@ -1110,7 +1122,7 @@ def project_context(ch: Chapter) -> str:
 ИСТОЧНИК JA (КАНОН), проектная глава {ch.chapter} = источник {ch.source_name}:
   {ch.source_chapter_glob}            (реплики и события в порядке источника)
   {ch.source_events_glob}             (точные аргументы set/next/selectItem/dateItem)
-  SOURCE/converted_resourses/chapter_stats.json       (ключ "{ch.stats_key}")
+  SOURCE/decoded_resources/chapter_stats.json       (ключ "{ch.stats_key}")
 Глобы даны без японских имён: в командные строки и в вывод консоли передавай
 только глобы, никогда - полные японские имена файлов.
 
@@ -1133,7 +1145,7 @@ def project_context(ch: Chapter) -> str:
   Скиллы: .agents/skills/<name>/SKILL.md (названия - в AGENTS.md, раздел 7).
 
 ИЕРАРХИЯ ИСТОЧНИКОВ
-JA - канон (authoritative source of truth): SOURCE/converted_resourses/chapters/*.txt.
+JA - канон (authoritative source of truth): SOURCE/decoded_resources/chapters/*.txt.
 EN - база сценария; готового эталонного EN НЕТ, EN пишем мы из JA прямо
      в .rpy. RU - перевод из JA в RENPY_GAME/game/tl/russian.
 JA > EN и JA > RU при любом конфликте. Ни EN, ни RU не являются
@@ -1217,7 +1229,7 @@ def sma_forbidden_inputs_note(ch: Chapter) -> str:
 SMA_SOURCE_HIERARCHY_NOTE = (
     "ИЕРАРХИЯ ИСТОЧНИКОВ (SOURCE PRIORITY)\n"
     "JA - authoritative source of truth (авторитетный источник истины):\n"
-    "     SOURCE/converted_resourses/chapters/*.txt; точные аргументы событий - SOURCE/converted_resourses/events_full/*.txt.\n"
+    "     SOURCE/decoded_resources/chapters/*.txt; точные аргументы событий - SOURCE/decoded_resources/events_full/*.txt.\n"
     "RU - text under review (проверяемый перевод): RENPY_GAME/game/tl/russian/<bucket>.rpy.\n"
     "EN - reference only (справочная база сценария, НЕ источник смысла):\n"
     "     RENPY_GAME/game/chapters/<N>/script-*.rpy - наш собственный текст, готового\n"
@@ -1482,7 +1494,7 @@ def prompt_first_launch(ch: Chapter) -> str:
    project-checks; перечитай dictionary.md, addresses.md, game/PROMTS.md.
 3. Прочитай ВСЮ главу источника: {ch.source_chapter_glob} целиком, затем
    {ch.source_events_glob} (точные set/next/selectItem/dateItem);
-   статистика - SOURCE/converted_resourses/chapter_stats.json (ключ "{ch.stats_key}").
+   статистика - SOURCE/decoded_resources/chapter_stats.json (ключ "{ch.stats_key}").
 4. Определи структуру главы: локации, переходы "next scene", ветки
    (перемещение/выбор/свидания), сцены, уводящие в extra scenes.
 5. Разрежь главу на части по AGENTS.md, раздел 3: целевой размер
@@ -2988,7 +3000,7 @@ def action_voice_check(ch: Chapter) -> int:
     say()
     say("  Отчёт: WORKFLOW/reports/voice_check.md")
     say("  RESULT: ISSUES, если есть voice-строки без пары в")
-    say("  WORKFLOW/references/voice_id_map.csv, без дорожки в SOURCE/converted_resourses/voices_wav/ или")
+    say("  WORKFLOW/references/voice_id_map.csv, без дорожки в SOURCE/decoded_resources/voices_wav/ или")
     say("  строки манифеста без voice_id.")
     say("  Предупреждения (говорящий без define, неразобранный файл,")
     say("  неиспользуемая строка манифеста) прогон не блокируют, но")
@@ -3009,7 +3021,7 @@ def action_voice_convert(ch: Chapter) -> int:
     say("  Действие: конвертация голосов (финальный этап части)")
     say(f"  Часть: {ch.part_id}")
     say()
-    say("  Источник: SOURCE/converted_resourses/voices_wav/ + WORKFLOW/references/voice_id_map.csv")
+    say("  Источник: SOURCE/decoded_resources/voices_wav/ + WORKFLOW/references/voice_id_map.csv")
     say("  Приёмник: RENPY_GAME/game/audio/voices/<voice_name>.ogg")
     say("  Режим по умолчанию: dry-run (только список, без записи).")
     say("  Отчёт: WORKFLOW/reports/voice_convert.md")

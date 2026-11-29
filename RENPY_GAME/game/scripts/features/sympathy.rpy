@@ -537,7 +537,7 @@ init python:
     def compute_zero_route():
         """Маршрут (route) главы 5 — аналог PS2 checkRoute() (SCENE_0003.txt).
 
-        JA-канон (SOURCE/converted_resourses/scripts/SCENE_0003.txt, function checkRoute):
+        JA-канон (SOURCE/decoded_resources/scripts/SCENE_0003.txt, function checkRoute):
         маршрут = девушка с МАКСИМАЛЬНОЙ симпатией; при равенстве побеждает
         более ранняя проверка в порядке PS2. Числовой route:
             1 = Луиза, 2 = Кюрке, 3 = Табаса, 4 = Сиеста,
@@ -647,7 +647,7 @@ init python:
 #  сцена = base + 2 + slot*3 + event[slot]; date() — :2550-2585:
 #    zero_tundele < 40   -> getTunScene()  (тундэре, base 1533 = chapter_90)
 #    zero_tundele >= 211 -> getDeleScene() (дэре,   base 1697 = chapter_91)
-#  base из SOURCE/converted_resourses/README.txt:85-86. Слот 0 дэре = 1699 = sp_l1 (кормёжка).
+#  base из SOURCE/decoded_resources/README.txt:85-86. Слот 0 дэре = 1699 = sp_l1 (кормёжка).
 # =============================================================================
 init python:
     DELE_SCENES = {

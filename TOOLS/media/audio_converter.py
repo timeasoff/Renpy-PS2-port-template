@@ -3,7 +3,7 @@
 """
 Конвертер голосов для pipeline ремастера (<PROJECT>).
 
-Дорожки лежат в `SOURCE/converted_resourses/voices_wav/`, сценарии глав появляются только
+Дорожки лежат в `SOURCE/decoded_resources/voices_wav/`, сценарии глав появляются только
 в Stage 6. Поэтому в `check`/`convert` есть `--scope auto`: если в `RENPY_GAME/game/chapters`
 есть строки `voice`, используется сценарий; otherwise источником работает
 `WORKFLOW/references/voice_id_map.csv` (черновой манифест Stage 2).
@@ -13,7 +13,7 @@
   check    — сверка сценария, манифеста и wav_source: у каждой строки voice
              найден ли .ogg, есть ли пара имя↔id в WORKFLOW/references/voice_id_map.csv,
              найден ли сам .wav, зарегистрирован ли говорящий в characters.rpy;
-  convert  — конвертация SOURCE/converted_resourses/voices_wav/*.wav -> RENPY_GAME/game/audio/voices/<voice_name>.ogg
+  convert  — конвертация SOURCE/decoded_resources/voices_wav/*.wav -> RENPY_GAME/game/audio/voices/<voice_name>.ogg
              по манифесту (сухой прогон по умолчанию, запись — --apply);
   scan     — предложение строк манифеста: сопоставляет voice "..." в сценарии
              и [voice N] в ps2_source строго по порядку, при расхождении
@@ -52,13 +52,19 @@ except Exception:
 
 # ---------------------------------------------------------------- пути
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-# Декодированные STV-дорожки лежат в SOURCE/converted_resourses/voices_wav/.
-WAV_DIR = os.path.join(ROOT, "SOURCE", "converted_resourses", "voices_wav")
+# Декодированные STV-дорожки лежат в SOURCE/decoded_resources/voices_wav/.
+_CONV = os.path.join(ROOT, "SOURCE", "decoded_resources")
+if not os.path.isdir(_CONV):  # старые проекты
+    for _legacy in ("decoded_resourses", "converted_resourses"):
+        _p = os.path.join(ROOT, "SOURCE", _legacy)
+        if os.path.isdir(_p):
+            _CONV = _p
+            break
+WAV_DIR = os.path.join(_CONV, "voices_wav")
 OUT_DIR = os.path.join(ROOT, "RENPY_GAME", "game", "audio", "voices")
 MANIFEST = os.path.join(ROOT, "WORKFLOW", "references", "voice_id_map.csv")
 CHAPTERS_DIR = os.path.join(ROOT, "RENPY_GAME", "game", "chapters")
 CHARACTERS = os.path.join(ROOT, "RENPY_GAME", "game", "characters.rpy")
-_CONV = os.path.join(ROOT, "SOURCE", "converted_resourses")
 # Тексты источника: text/chapters в шаблоне, chapters в старых проектах.
 SRC_DIR = os.path.join(_CONV, "text", "chapters")
 if not os.path.isdir(SRC_DIR):
@@ -105,12 +111,12 @@ def rel(path):
 
 # ---------------------------------------------------------------- данные
 def wav_index():
-    """id (dec) -> имя файла в SOURCE/converted_resourses/voices_wav/; плюс список неразобранных имён."""
+    """id (dec) -> имя файла в SOURCE/decoded_resources/voices_wav/; плюс список неразобранных имён."""
     index = {}
     unparsed = []
     if not os.path.isdir(WAV_DIR):
         return index, unparsed
-    # Дорожки ищутся в SOURCE/converted_resourses/voices_wav (путь можно переопределить аргументом).
+    # Дорожки ищутся в SOURCE/decoded_resources/voices_wav (путь можно переопределить аргументом).
     for dirpath, _dirs, files in os.walk(WAV_DIR):
         for name in sorted(files):
             full = os.path.join(dirpath, name)
@@ -328,7 +334,7 @@ def cmd_check(args):
               "файла нет)", "missing_wav",
             "→ отсутствует дорожка: сверить id с `[voice N]` источника и "
             "`SOURCE/original_resources/VOICE_ID.BIN_<hex8>.STV`, при необходимости "
-            "декодировать в `SOURCE/converted_resourses/voices_wav/` (скилл `voice-workflow` §2). "
+            "декодировать в `SOURCE/decoded_resources/voices_wav/` (скилл `voice-workflow` §2). "
             "Обязательно указать в отчёте части.")
     section("Нет в манифесте: имя voice не сопоставлено с id (строка присутствует "
             "в сценарии, но .ogg не создан)", "unmapped",
@@ -658,7 +664,7 @@ def cmd_scan(args):
 def main():
     ap = argparse.ArgumentParser(
         description="Voices: check / convert / scan "
-                    "(SOURCE/converted_resourses/voices_wav -> RENPY_GAME/game/audio/voices)")
+                    "(SOURCE/decoded_resources/voices_wav -> RENPY_GAME/game/audio/voices)")
     sub = ap.add_subparsers(dest="cmd")
 
     def common(p):
@@ -666,11 +672,11 @@ def main():
                        default="auto",
                        help="source of names: auto = scripts if any, else manifest")
         p.add_argument("--wav-dir", default=None,
-                       help="WAV directory (default SOURCE/converted_resourses/voices_wav)")
+                       help="WAV directory (default SOURCE/decoded_resources/voices_wav)")
         p.add_argument("--manifest", default=None,
                        help="voice manifest CSV (default WORKFLOW/references/voice_id_map.csv)")
         p.add_argument("--source-dir", default=None,
-                       help="SOURCE/converted_resourses/chapters for scan (default project path)")
+                       help="SOURCE/decoded_resources/chapters for scan (default project path)")
         return p
 
     p = common(sub.add_parser("check", help="check scripts/manifest/WAV/OGG"))
