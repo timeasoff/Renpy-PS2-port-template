@@ -221,6 +221,25 @@ unused_resources/
 6. **Контроль:** автопроверка проекта (E9/E10/W6), Ren'Py lint — новый ассет
    должен разрешаться (`image`/`define audio` без ошибок).
 
+**Как это выглядит в готовой части (пример ZnT1, `script-ch0.rpy`; имена — иллюстрация):**
+
+```renpy
+# definitions.rpy
+image bg town_square_night = "bg/town_square_night.webp"
+image cg terrorist        = "cg/terrorist.webp"
+define audio.sfx_0063     = "audio/sfx/sfx_0063.ogg"
+
+# script-ch0.rpy
+play sound sfx_0063
+$ blow_fx(new_music="t22", music_fadein=2)
+$ fade_fx("town_square_night", sprites=("soldier 1", "soldier 1"), mode="tall")
+$ fade_fx("terrorist", type="cg")   # первый CG — fade, не dissolve
+```
+
+Справочник `image id → имя` даёт `filename`; `definitions` регистрирует имя;
+вызов в части использует **зарегистрированное** имя. Если имя не доказано —
+остаётся `id(K)` и пустой `filename`, а не выдуманный `bg3`.
+
 > **Не выдумывать.** Имя и соответствие берутся по доказательству (сверка с
 > оригиналом/эталоном), а не «по настроению». Не доказано — `PROVISIONAL`/`???`,
 > файл не подключать (`AGENTS.md` §5, §9).

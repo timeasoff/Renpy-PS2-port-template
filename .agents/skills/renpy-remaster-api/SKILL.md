@@ -93,19 +93,105 @@ char_key="<key>")` прибавляет `N` к текущему, зажато в
 выбранный `label` обязан заканчиваться `return`, тогда выполнение вернётся на строку
 после `$ …_choice(...)` (см. комментарии в модуле выборов).
 
-### Образцы вызовов (по образцу эталонных частей)
+### Рабочие примеры из эталонного порта (ZnT1: `script-ch0.rpy`, `script-ch1_1.rpy`)
+
+Ниже — реальные фрагменты готовой игры. **Имена фонов, спрайтов, голоса и
+номера K — иллюстрация конвенции, а не список для вашей новеллы**: свои
+значения берите из профиля `<PROJECT>` и справочника `image id → имя`.
+Зато порядок операторов, args и обязательность вызовов — образец для подражания.
+
+**Пролог (`ch0`): титульная карточка → эффект → спрайты → голос → реплика → CG**
 
 ```renpy
-$ fade_fx("<bg>", sprites=("<спк> 1", "<спк> 1"))
-$ dissolve_fx("<bg>", new_music="t{K-1}")
-$ dissolve_fx("<cg>", type="cg")
-$ show_sprites(("<спк> 1 sad", "<спк> 1 angry"), raise_z=False)
-$ show_sprites("<спк> 1", mode="big")
-$ flash_fx("<cg>", type="cg")
-$ shake_fx(...)
-$ update_sympathy(N, char_key="<key>")
-call overlay_screen("<bg>", "Chapter …") from _call_overlay_screen_K
+label ch0:
+    $ tndl(None)
+    stop music fadeout 2.0
+    call overlay_screen("town_square_night", "Tristania") from _call_overlay_screen
+    play sound sfx_0063                      # [SE se0 play=+63] → точечный перенос
+    $ blow_fx(new_music="t23", music_fadein=2)
+    pause(0.5)
+
+    $ show_sprites(("soldier 1 angry"), mode="tall", anim="dissolve")
+    voice "ch0_soldier_001"
+    commander "Where did the explosion happen?"
+
+    $ show_sprites(("soldier 1 angry", "soldier 1 angry"), mode="tall")
+    voice "ch0_soldier_002"
+    soldier "Sir—on the street facing the main avenue, multiple explosions …"
+
+    call overlay_screen(None, "…", text_mode="white", delay=5.5,
+                        sound_path="ch0_l_001") from _call_overlay_screen_1
+    $ fade_fx("town_square_night", sprites=("soldier 1", "soldier 1"), mode="tall")
+
+    call overlay_screen(None, "The Pentagon that governs the five powers",
+                        text_mode="white", delay=3.5,
+                        sound_path="ch0_l_002") from _call_overlay_screen_2
+    $ fade_fx("terrorist", type="cg")        # первый CG после спрайтов — fade, не dissolve
+    $ flash_fx("terrorist2", type="cg")
+    jump ch1
 ```
+
+**Глава 1 (`ch1_1`): смена фона → CG → голос → выбор → симпатия**
+
+```renpy
+    call overlay_screen("overlay", "Chapter One: \"Louise of Zero\"",
+                        isUseBlur=False, text_mode="black") from _call_overlay_screen_4
+    $ dissolve_fx("forest", new_music="t18")
+    call overlay_screen("forest", "The Road (Highway)") from _call_overlay_screen_5
+    $ dissolve_fx("l_s_forest", type="cg")
+    voice "ch1_s_001"
+    s "…"
+
+    menu:                                   # 【選択肢】 → мелкий выбор
+        "I thoughts it's good!":
+            $ choice_result = "good"
+        "I don't care.":
+            $ choice_result = "neutral"
+        "It's terrible!":
+            $ choice_result = "bad"
+    if choice_result == "good":
+        voice "ch1_s_009"
+        s "…"
+        $ dissolve_fx("l_s_forest", type="cg")
+        voice "ch1_l_010"
+        l "…"
+        $ update_sympathy(10)               # 【好感度】→ дельта, не абсолют
+        $ tndl(30)                          # отдельная шкала tundere
+```
+
+**Крупные выборы (`ch1_3`, `ch1_10`): `sprite_choice` / `portrait_choice`**
+
+```renpy
+    $ sprite_choice([
+        {"char": "siesta",      "text": "Siesta's Room", "target": "si_room_ch1_3"},
+        {"char": "louise",      "text": "Louise's Room", "target": "l_room_ch1_3"},
+        {"char": "montmorency", "text": "Hallway",       "target": "hallway_ch1_3"},
+    ])
+    jump ch1_4
+    return
+
+label si_room_ch1_3:
+    $ fade_fx("hallway_night", new_music="t6", sprites=("s 1"))
+    play sound knock_door
+    ...
+    return                                  # обязательно для renpy.call(target)
+
+    $ portrait_choice([
+        {"char": "louise",  "text": "Go on a date with Louise",  "target": "date_louise_1"},
+        {"char": "siesta",  "text": "Go on a date with Siesta",  "target": "date_siesta_1"},
+    ])
+    $ fade_fx("black")
+    stop music fadeout 1.0
+    jump ch2
+```
+
+Вывод для порта: если в вашей части нет ни одного `*_fx`, `show_sprites`, голосовых
+строк и выборов — это **недостаток порта**, а не «особенность игры». Проверяйте
+наличие этих операторов по образцу выше, а не только зелёный `check_project`.
+
+Полные рабочие фрагменты и чек-лист по каждому оператору — в скилле
+`porting-examples`: `references/znt1_ch0_ch1.md` и
+`references/source_index.md` (откуда примеры взяты и что не переносить).
 
 ### CG и спрайты — первый CG через `fade_fx`
 
@@ -115,6 +201,30 @@ call overlay_screen("<bg>", "Chapter …") from _call_overlay_screen_K
 спрайты останутся поверх картинки. Дальнейшие CG этой же серии можно показывать
 `dissolve_fx` (спрайтов на экране уже нет). В источнике такие первые CG — fade,
 не crossfade. Образцы — в эталонных частях.
+
+### `overlay_screen` — только карточки, не «покадровый переход»
+
+По образцу ZnT1 `script-ch0.rpy` и `script-ch1_1.rpy` `overlay_screen` вызывают
+тогда, когда нужно показать **название локации/главы или титр**, а не просто
+сменить фон:
+
+```renpy
+# карточка локации (`[TITLE title(…)]`)
+call overlay_screen("town_square_night", "Tristania") from _call_overlay_screen
+# карточка главы
+call overlay_screen("overlay", "Chapter One: \"Louise of Zero\"",
+                    isUseBlur=False, text_mode="black") from _call_overlay_screen_4
+# текстовый титр поверх текущей сцены (фона нет)
+call overlay_screen(None, "The Pentagon that governs the five powers",
+                    text_mode="white", delay=3.5,
+                    sound_path="ch0_l_002") from _call_overlay_screen_2
+```
+
+Смена фона/CG — это **`fade_fx` / `dissolve_fx` / `flash_fx`**, а не
+`overlay_screen`. Антипаттерн: вызывать `overlay_screen` на каждый
+`[BG stage image=…]` — в порте получается «слайд-шоу» вместо игры. Проверяйте
+отношение: на часть должно быть столько карточек, сколько реально титров в
+источнике; остальные смены сцены идут через `*_fx`.
 
 ### `from _call_overlay_screen_K` — уникальность
 
