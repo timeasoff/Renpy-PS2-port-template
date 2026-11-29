@@ -21,6 +21,8 @@ define SYMPATHY_TUN_BASE = 0          # base тундэре-сцен (0 = не �
 define SYMPATHY_DELE_BASE = 0         # base дэре-сцен
 define SYMPATHY_TUN_SCENES = {}       # {slot: label}
 define SYMPATHY_DELE_SCENES = {}      # {slot: label}
+define SYMPATHY_TUN_PREFIX = ""       # префикс лейбла тундэре-сцены
+define SYMPATHY_DERE_PREFIX = ""      # префикс лейбла дэре-сцены
 
 # Нейтральные UI-пути; под конкретную игру заменяются на project_specific/*.
 define SYMPATHY_FONT = "fonts/KuroHanaMincho.ttf"

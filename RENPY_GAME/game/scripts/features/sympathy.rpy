@@ -14,8 +14,8 @@ define sympathy_font = SYMPATHY_FONT
 # Значения создаются динамически: <key>_sympathy по каждому персонажу из
 # SYMPATHY_CHARACTERS (см. sympathy_config.rpy). Начало = 0 (нейтральный).
 
-# Маршрут главы: вычисляется compute_zero_route() по макс. симпатии
-default zero_route = 1
+# Маршрут главы: вычисляется compute_route() по макс. симпатии
+default sympathy_route = 1
 
 # Отслеживание "известных" персонажей (показываются в меню только после первого взаимодействия)
 default known_characters = set()
@@ -24,14 +24,14 @@ default known_characters = set()
 default sympathy_hud_visible = False
 
 # ============================================
-# ШКАЛА ТУНДЭРЕ (zero_tundele) — отдельная от zero_likes шкала PS2.
+# ШКАЛА ТУНДЭРЕ (tundele) — отдельная от sympathy_values шкала PS2.
 # Нулевая точка, кламп, пороги сцен и веса слотов — в sympathy_config.rpy.
 # event==0 → ×1, event==1 → ×4, event==2 → приоритетный уровень, event>=3 → выбывает.
 # ============================================
-default zero_tundele = SYMPATHY_TUNDELE_INIT
-default zero_tundele_count = 0
-default zero_tun_event = [0] * SYMPATHY_SLOT_COUNT
-default zero_dele_event = [0] * SYMPATHY_SLOT_COUNT
+default tundele = SYMPATHY_TUNDELE_INIT
+default tundele_count = 0
+default tun_event = [0] * SYMPATHY_SLOT_COUNT
+default dele_event = [0] * SYMPATHY_SLOT_COUNT
 
 # Словарь данных персонажей строится из профильного конфига (sympathy_config.rpy).
 init python:
@@ -58,7 +58,7 @@ transform sympathy_notification_anim:
     pause 2.0
     easeout 0.4 alpha 0.0
 
-# Анимация полоски симпатии (только для Louise, по центру сверху)
+# Анимация полоски симпатии (для персонажа с has_tsun_dere, по центру сверху)
 transform sympathy_bar_anim:
     xpos 0.5
     ypos 0.0
@@ -87,7 +87,7 @@ transform sympathy_arrow_anim(start_val, end_val, bar_width_px):
     pause 1.0
     linear 0.4 alpha 0.0
 
-# Анимация второго блока для Louise (tsun/dere + up)
+# Анимация второго блока (tsun/dere + up)
 transform sympathy_second_anim:
     xpos 1.0
     ypos 0.0
@@ -308,7 +308,7 @@ screen sympathy_status():
                                     left_bar Solid(char_color)
                                     right_bar Solid("#3a3a3a")
                                 
-                                # Подписи Tsun / Dere - ТОЛЬКО для Louise
+                                # Подписи Tsun / Dere — только для персонажа с has_tsun_dere
                                 if has_tsun_dere:
                                     hbox:
                                         xfill True
@@ -380,7 +380,7 @@ init python:
         
         Логика:
         - Для всех персонажей: показываем блок [Уровень симпатии] [Иконка] [UP/DOWN]
-        - Для Louise: дополнительно показываем прогресс-бар + блок [tsun/dere] [UP]
+        - Для персонажа с has_tsun_dere: прогресс-бар + блок [tsun/dere] [UP]
         """
         
         char_key = char_key or _sympathy_default_key()
@@ -411,7 +411,7 @@ init python:
             #renpy.sound.play(down_sound, channel="sound")
         
         # ============================================
-        # КЕЙС 1: Все персонажи (включая Louise)
+        # КЕЙС 1: Все персонажи
         # Показываем блок: [Уровень симпатии] [Иконка персонажа] [UP/DOWN]
         # ============================================
         #renpy.show_screen("sympathy_notification", 
@@ -425,14 +425,14 @@ init python:
         #renpy.hide_screen("sympathy_notification")
         
         # ============================================
-        # КЕЙС 2: Только для Louise - дополнительный блок с прогресс-баром
+        # КЕЙС 2: Для персонажа с has_tsun_dere — блок с прогресс-баром
         # После задержки показываем прогресс-бар + [tsun/dere] [UP]
         # ============================================
        # if char_key == SYMPATHY_DEFAULT_CHAR_KEY:
             # Небольшая задержка перед вторым блоком
             #renpy.pause(0.3, hard=False)
             
-            # Показываем второй экран для Louise (прогресс-бар + tsun/dere)
+            # Показываем второй экран (прогресс-бар + tsun/dere)
            # renpy.show_screen("sympathy_second", 
                             #  change_value=value,
                             ##  new_value=new_value)
@@ -476,7 +476,7 @@ init python:
         """Проверить, известен ли персонаж"""
         return char_key in renpy.store.known_characters
 
-    def compute_zero_route():
+    def compute_route():
         """Маршрут — аналог PS2 checkRoute(): персонаж с МАКСИМАЛЬНОЙ симпатией.
 
         Порядок проверок, номера маршрутов, порог тундэре и принудительный
@@ -484,7 +484,7 @@ init python:
         равенстве побеждает более ранняя проверка; последний — fallback.
         """
         if (SYMPATHY_TUNDELE_THRESHOLD is not None
-                and store.zero_tundele_count >= SYMPATHY_TUNDELE_THRESHOLD):
+                and store.tundele_count >= SYMPATHY_TUNDELE_THRESHOLD):
             return SYMPATHY_FORCED_ROUTE or 1
         order = SYMPATHY_ROUTE_ORDER or [
             (c["key"], i + 1) for i, c in enumerate(SYMPATHY_CHARACTERS)]
@@ -540,10 +540,10 @@ init python:
         Константы — из sympathy_config.rpy (профиль проекта).
         """
         if add is None:
-            renpy.store.zero_tundele = SYMPATHY_TUNDELE_INIT
+            renpy.store.tundele = SYMPATHY_TUNDELE_INIT
         else:
-            cur = getattr(renpy.store, "zero_tundele", SYMPATHY_TUNDELE_INIT)
-            renpy.store.zero_tundele = max(
+            cur = getattr(renpy.store, "tundele", SYMPATHY_TUNDELE_INIT)
+            renpy.store.tundele = max(
                 SYMPATHY_TUNDELE_MIN,
                 min(SYMPATHY_TUNDELE_MAX, cur + add))
 
@@ -586,7 +586,7 @@ init python:
         if slot in table:
             return table[slot]
         scene_id = base + 2 + slot * 3 + event_value
-        prefix = "sp90_scene_" if is_tun else "sp91_scene_"
+        prefix = SYMPATHY_TUN_PREFIX if is_tun else SYMPATHY_DERE_PREFIX
         return prefix + str(scene_id)
 
     def tndl_call_extra(is_tun, events, counter_kind="count"):
@@ -599,34 +599,31 @@ init python:
             return False
 
         if is_tun:
-            store.zero_tun_event[slot] += 1
+            store.tun_event[slot] += 1
         else:
-            store.zero_dele_event[slot] += 1
-        store.zero_tundele_count += 1
+            store.dele_event[slot] += 1
+        store.tundele_count += 1
         renpy.call(label)
         return True
 
-# checkKiss() — PS2 SCENE_0003.txt:2955-2961:
-#   zero_kiss = zero_tundele_count >= SYMPATHY_TUNDELE_THRESHOLD ? 0 : 1.
-# Ветка Kiss: 1 -> сцены 519/864/900/991, 0 -> 520/865/901/992.
+# Проверка ветки extra-сцены: extra_gate = 0 при достижении порога тундэре,
+# иначе 1. Конкретные лейблы веток задаются сценариями проекта.
 init python:
-    def check_kiss():
+    def check_extra_gate():
         if SYMPATHY_TUNDELE_THRESHOLD is None:
-            store.zero_kiss = 1
+            store.extra_gate = 1
         else:
-            store.zero_kiss = 0 if store.zero_tundele_count >= SYMPATHY_TUNDELE_THRESHOLD else 1
-        return store.zero_kiss
+            store.extra_gate = 0 if store.tundele_count >= SYMPATHY_TUNDELE_THRESHOLD else 1
+        return store.extra_gate
 
-default zero_kiss = 1
-default zero_tndl_done = None
+default extra_gate = 1
+default tndl_done = None
 
-# tndlEnd() — PS2 SCENE_0003.txt:2904: next(zero_tndl_done, true).
-# В порте возврат из extra-сцены делается `return` в конце каждой сцены
-# (sp90/sp91/sp_d1), что функционально эквивалентно. Хелпер оставлен для
-# прямого соответствия канону и на случай вызова из сценария.
+# Возврат из extra-сцены: каждая сцена заканчивается `return`. Хелпер оставлен
+# на случай явного перехода по `tndl_done` из сценария.
 init python:
-    def tndlEnd():
-        target = store.zero_tndl_done
+    def tndl_end():
+        target = store.tndl_done
         if target:
             renpy.jump(target)
         renpy.return_statement()
