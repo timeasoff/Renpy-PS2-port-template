@@ -61,6 +61,10 @@ RU = translation                     (перевод; ПИШЕМ МЫ из JA, �
     text/                      декодированные тексты: chapters/, events_full/, scripts/
                                (допускается и плоская раскладка без text/ — утилиты поддерживают обе)
     images/                    декодированные изображения (PNG)
+      bg/ cg/ chara/           доказана роль ресурса
+      unclassified/            роль НЕ доказана: `<archive>_<record>.png`,
+                               происхождение — в inventory_entries.csv,
+                               filename в справочнике id пуст (PROVISIONAL)
     music_wav/                 декодированная музыка (WAV)
     sounds_wav/                декодированные эффекты (WAV)
     voices_wav/                декодированные голоса (в git не коммитятся)
@@ -129,6 +133,9 @@ tl/japanese/<bucket>.rpy      ← translate japanese strings: old "EN" / new "JA
 tl/russian/<bucket>.rpy       ← translate russian strings:  old "EN" / new "RU"
 ```
 
+* после порта первой части задайте `config.first_part_label` в `options.rpy` —
+  точку входа `start` берёт оттуда; без неё игра честно сообщит, что вход не
+  настроен, а не выйдет молча в меню;
 * именование: лейблы `ch<N>` (часть 1), `ch<N>_2`, `ch<N>_3`, …; локации внутри части —
   `<loc>_ch<N>_<M>`; конец части — `jump ch<N>_<M+1>`; конец главы — переход к следующему
   режиму по соглашению проекта; голоса — `ch<N>_<spk>_<NNN>` (часть 1) /
@@ -355,6 +362,7 @@ detection ≠ classification ≠ investigation ≠ disposition (скилл `russ
 
 | Скилл | Назначение |
 |---|---|
+| `ps2-extraction` | шаг 0: извлечение канона из образа в `SOURCE/`, регистрация каноничных утилит и контрольных чисел в профиле |
 | `ps2-source` | разбор JA-источника, CP932-подвохи, две сигнатуры `talk()`, границы главы, порядок обхода, резка на части, `extra scenes:` |
 | `renpy-remaster-api` | машиночитаемая таблица PS2 → Ren'Py, сигнатуры `*_fx` / `show_sprites` / `update_sympathy` / `overlay_screen` / `*_choice`, уникальность `from _call_overlay_screen_K`, что **не** переносится |
 | `renpy-qa` | runtime / functional QA: автоматическое прохождение веток (встроенные Ren'Py testcases SDK 8.5+), route coverage matrix, проверка UI/сохранений/языков/ресурсов, визуальные baseline. Дополняет, а не заменяет `project-checks` (статика), compile/lint и smoke-скриншот |
@@ -530,7 +538,15 @@ PROVISIONAL/??? → чек-лист `project-checks`.
 - [ ] Все `K` в `from _call_overlay_screen_K` уникальны; все `label` уникальны.
 - [ ] Нижняя часть последней части главы — переход к следующему режиму по соглашению проекта.
 - [ ] Автопроверка проекта → `RESULT: OK`.
-- [ ] Проект компилируется/запускается; в японском и русском режимах текст не «улетает» в EN.
+- [ ] Проект компилируется/запускается; точка входа ведёт в первую реальную часть
+      (`config.first_part_label` из профиля), а не в пустой `return`.
+- [ ] Имена голосов следуют конвенции части: часть 1 — `ch<N>_<spk>_<NNN>`,
+      части 2+ — `ch<N>.<M>_<spk>_<NNN>`; исключения — в журнале.
+- [ ] `unclassified/` (роль изображения не доказана) не содержит копий из `bg/cg/chara`;
+      каждый такой PNG имеет строку в `inventory_entries.csv` и пустой `filename` в справочнике id (W7/W8).
+- [ ] Для каждой части есть отчёт части и evidence `a/b/c/precheck`; для главы —
+      `ch<N>/chapter.md`, а не только для первой части.
+- [ ] Проект в японском и русском режимах не «улетает» в EN.
 - [ ] Отчёт части написан; PROVISIONAL/??? — в журнале решений.
 
 ---

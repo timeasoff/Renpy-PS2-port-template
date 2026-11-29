@@ -68,6 +68,25 @@ if not _CONV.is_dir():  # старые проекты
 SRC_DIR = _CONV / "text" / "chapters"
 if not SRC_DIR.is_dir():
     SRC_DIR = _CONV / "chapters"
+
+
+def canonical_ja_files():
+    """Только канонические файлы глав из профиля; сырые дубли не учитываются."""
+    profile = ROOT / "WORKFLOW" / "reports" / "project_profile.md"
+    pattern = None
+    if profile.is_file():
+        for line in profile.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "Канонический JA-файл главы" in line:
+                for token in re.findall(r"`([^`]+)`", line):
+                    if "*" in token:
+                        pattern = token.strip()
+                        break
+                break
+    if pattern and "*" in pattern:
+        found = sorted(SRC_DIR.glob(pattern))
+        if found:
+            return found
+    return sorted(SRC_DIR.glob("chapter_*.txt"))
 MANIFEST = ROOT / "WORKFLOW" / "references" / "voice_id_map.csv"
 VOICES_DIR = GAME / "audio" / "voices"
 SMA_ROOT = ROOT / "WORKFLOW" / "reports" / "sma"
@@ -207,7 +226,7 @@ def parse_ja_all() -> tuple[dict[int, list[dict]], dict[int, dict]]:
     """
     scene_entries: dict[int, list[dict]] = {}
     id_index: dict[int, dict] = {}
-    for path in sorted(SRC_DIR.glob("chapter_*.txt")):
+    for path in canonical_ja_files():
         for e in parse_ja_file(path):
             scene_entries.setdefault(e["scene"], []).append(e)
             id_index.setdefault(e["voice_id"], e)

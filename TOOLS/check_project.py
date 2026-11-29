@@ -448,6 +448,51 @@ def main():
                 % (len(map_ids), len(map_named), len(map_ids - map_named),
                    ph_total, len({f for f, _i, _n in ph_hits})))
 
+    # W7/W8 — «неклассифицированные» изображения (роль не доказана).
+    # Не ERROR: решение о роли принимает человек по AGENTS.md §5.
+    unclassified_dir = os.path.join(_CONV, "images", "unclassified")
+    inventory_csv = os.path.join(ROOT, "WORKFLOW", "reports", "assets",
+                                 "inventory_entries.csv")
+    unclassified = []
+    if os.path.isdir(unclassified_dir):
+        unclassified = sorted(
+            p for p in os.listdir(unclassified_dir)
+            if p.lower().endswith(".png") and not p.startswith("."))
+    inv_names = set()
+    if unclassified and os.path.isfile(inventory_csv):
+        with open(inventory_csv, encoding="utf-8", errors="replace") as fh:
+            for row in csv.DictReader((l for l in fh
+                                       if not l.lstrip().startswith("#"))):
+                name = (row.get("png_file") or "").strip().replace("\\", "/")
+                if name:
+                    inv_names.add(os.path.basename(name))
+    for name in unclassified:
+        if inv_names and name not in inv_names:
+            warnings.append("W7 unclassified PNG %s has no row in "
+                            "WORKFLOW/reports/assets/inventory_entries.csv" % name)
+
+    def _record(text):
+        m = re.search(r"(\d+)$", os.path.splitext(text)[0])
+        return m.group(1) if m else None
+
+    known_records = set()
+    for kind_dir in ("bg", "cg", "chara"):
+        d = os.path.join(_CONV, "images", kind_dir)
+        if os.path.isdir(d):
+            for name in os.listdir(d):
+                if name.lower().endswith(".png"):
+                    r = _record(name)
+                    if r:
+                        known_records.add(r)
+    for name in unclassified:
+        r = _record(name)
+        if r and r in known_records:
+            warnings.append("W8 unclassified PNG %s duplicates record %s in "
+                            "bg/cg/chara (keep one copy, human decision)" % (name, r))
+    if unclassified:
+        info.append("unclassified images=%d (provenance: inventory_entries.csv)"
+                    % len(unclassified))
+
     info.append("labels=%d rpy=%d strings(strict=%d) tl_old=%s"
                 % (len(labels), len(rpy_scripts), len(cand_strict),
                    ",".join("%s:%d" % (k, len(tl_keys.get(k, [])))

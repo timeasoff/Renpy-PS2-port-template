@@ -175,6 +175,10 @@ define build.name = "<PROJECT>"
 define config.version = "0.0.1"
 define config.name = _("<PROJECT> — порт PS2-визуальной новеллы")
 
+# После порта первой части замените значение на её лейбл из профиля,
+# например: define config.first_part_label = "ch1"
+# Пока значение не задано, script.rpy покажет явное сообщение вместо тихого выхода.
+
 # Verified unchanged: matches audio_converter.py output naming.
 define config.voice_filename_format = "audio/voices/{filename}.ogg"
 
