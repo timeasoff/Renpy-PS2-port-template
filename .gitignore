@@ -1,0 +1,89 @@
+# Directories that Ren'Py changes files in.
+/RENPY_GAME/game/saves
+/RENPY_GAME/game/cache
+
+# Compiled script files. These are important for saving, and so should
+# be preserved by developer and build systems after the game has been released.
+/RENPY_GAME/game/**/*.rpyc
+/RENPY_GAME/game/**/*.rpymc
+
+# Files Ren'Py can generate.
+/RENPY_GAME/game/**/*.bak
+/RENPY_GAME/game/**/*.new
+/RENPY_GAME/game/**/*.old
+
+# Error, log, and output files.
+/errors.txt
+/files.txt
+/image_cache.txt
+/log.txt
+/save_dump.txt
+/traceback.txt
+
+# Launcher-generated files.
+/dialogue.tab
+/dialogue.txt
+/strings.json
+
+# Python bytecode (TOOLS/)
+__pycache__/
+*.pyc
+
+# Бинарные медиа не коммитятся; README-каркасы папок — коммитятся.
+/*_MEDIA/
+/RENPY_GAME/game/saves/
+
+/RENPY_GAME/game/**/*.wav
+/RENPY_GAME/game/**/*.ogg
+/RENPY_GAME/game/**/*.png
+/RENPY_GAME/game/**/*.webp
+/RENPY_GAME/game/**/*.mp4
+/RENPY_GAME/game/**/*.webm
+/RENPY_GAME/game/**/*.zip
+/RENPY_GAME/game/**/*.rar
+/RENPY_GAME/game/**/*.psd
+/RENPY_GAME/game/**/*.xcf
+/RENPY_GAME/game/**/*.clip
+
+/RENPY_GAME/game/combined_rpy.md
+/agent_prompt.md
+
+# Генерируемые промпты субагентов (task-orchestrator): пересоздаются
+# командой agent_workflow.py --out, состояние живёт в task_board.json
+/WORKFLOW/reports/tasks/prompts/
+
+
+# SOURCE: исходный SOUND_ID.BIN и раскодированные WAV — внешние медиа
+
+# Скомпилированный декодер (собирается из psx_adpcm.c)
+/TOOLS/media/psx_adpcm.exe
+
+# SOURCE/images: в git только каркас папок (.gitkeep), исходные картинки — нет
+
+# Ren'Py runtime artifacts в game/ (движок пишет их при запуске/падении)
+/RENPY_GAME/game/log.txt
+/RENPY_GAME/game/errors.txt
+/RENPY_GAME/game/traceback.txt
+
+# === Новая структура Novel_Draft ===
+# SOURCE: бинарные медиа и исходные ресурсы не коммитятся; каркас README/.gitkeep — коммитится
+/SOURCE/original_resources/*
+!/SOURCE/original_resources/README.md
+/SOURCE/converted_resourses/*
+!/SOURCE/converted_resourses/README.md
+!/SOURCE/converted_resourses/voices_wav/
+/SOURCE/converted_resourses/voices_wav/*
+!/SOURCE/converted_resourses/voices_wav/README.md
+!/SOURCE/converted_resourses/voices_wav/.gitkeep
+/SOURCE/unused_resourses/*
+!/SOURCE/unused_resourses/README.md
+
+# Временные файлы только в корневом .tmp/
+/.tmp/
+/.tmp_syntax_check.txt
+/.tmp_*
+
+# Шаблон должен содержать своё окружение devcontainer,
+# хотя корневой .gitignore его исключает.
+!/.devcontainer/
+!/.devcontainer/*
