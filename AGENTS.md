@@ -364,7 +364,7 @@ detection ≠ classification ≠ investigation ≠ disposition (скилл `russ
 | Скилл | Назначение |
 |---|---|
 | `ps2-extraction` | шаг 0: извлечение канона из образа в `SOURCE/`, регистрация каноничных утилит и контрольных чисел в профиле |
-| `renpy-examples` | рабочие примеры порта: `references/` — отдельные операторы с пояснениями, `full_port/` — целые готовые главы (состав примеров может расширяться) |
+| `renpy-examples` | примеры из **эталонных портов**: `references/` — отдельные операторы с пояснениями, `full_port/<game>/` — целые готовые главы (подпапка на игру, список может расти); имена и числа — из профиля |
 | `ps2-source` | разбор JA-источника, CP932-подвохи, две сигнатуры `talk()`, границы главы, порядок обхода, резка на части, `extra scenes:` |
 | `renpy-remaster-api` | машиночитаемая таблица PS2 → Ren'Py, сигнатуры `*_fx` / `show_sprites` / `update_sympathy` / `overlay_screen` / `*_choice`, уникальность `from _call_overlay_screen_K`, что **не** переносится |
 | `renpy-qa` | runtime / functional QA: автоматическое прохождение веток (встроенные Ren'Py testcases SDK 8.5+), route coverage matrix, проверка UI/сохранений/языков/ресурсов, визуальные baseline. Дополняет, а не заменяет `project-checks` (статика), compile/lint и smoke-скриншот |
