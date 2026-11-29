@@ -1,9 +1,9 @@
 ---
-name: porting-examples
+name: renpy-examples
 description: Рабочие примеры портирования из эталонной игры (ZnT1, chapter 0 и chapter 1): как из строки JA получаются voice, *_fx, show_sprites, menu/*_choice и overlay_screen. Применять, когда нужно увидеть готовый вид части до написания своего .rpy. Имена в примерах — иллюстрация конвенции, не канон другой игры.
 ---
 
-# porting-examples — готовые примеры порта
+# renpy-examples — готовые примеры использования Ren'Py
 
 # Роль
 
