@@ -16,10 +16,6 @@
   "runArgs": ["--add-host=host.docker.internal:host-gateway"],
   "forwardPorts": [4097],
   "mounts": [
-    "source=${localWorkspaceFolder}/MEDIA/images,target=/workspace/RENPY_GAME/game/images,type=bind",
-    "source=${localWorkspaceFolder}/MEDIA/gui,target=/workspace/RENPY_GAME/game/gui,type=bind",
-    "source=${localWorkspaceFolder}/MEDIA/audio,target=/workspace/RENPY_GAME/game/audio,type=bind",
-    "source=${localWorkspaceFolder}/MEDIA/video,target=/workspace/RENPY_GAME/game/video,type=bind",
     "source=${localEnv:HOME}${localEnv:USERPROFILE}/.gitconfig,target=/root/.gitconfig,type=bind,readonly",
     "source=novel-draft-opencode-data,target=/root/.local/share/opencode,type=volume",
     "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/opencode/container-opencode.json,target=/root/.config/opencode/opencode.json,type=bind,readonly"

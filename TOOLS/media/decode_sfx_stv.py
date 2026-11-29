@@ -38,8 +38,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-# Originals are unpacked to SOURCE/converted_resourses/sound; never hard-code a project-specific path.
-DEFAULT_SRC = ROOT / "SOURCE" / "converted_resourses" / "sound"
+# Распакованные звуки: sounds_wav в шаблоне, sound в старых проектах.
+DEFAULT_SRC = ROOT / "SOURCE" / "converted_resourses" / "sounds_wav"
+if not DEFAULT_SRC.is_dir():
+    DEFAULT_SRC = ROOT / "SOURCE" / "converted_resourses" / "sound"
 DEFAULT_OUT = ROOT / "SOURCE" / "unused_resourses" / "sfx"
 REPORT = ROOT / "WORKFLOW" / "reports" / "sfx_decode.md"
 

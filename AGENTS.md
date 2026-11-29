@@ -58,9 +58,11 @@ RU = translation                     (перевод; ПИШЕМ МЫ из JA, �
 <source>/                      всё, извлечённое из образа игры (read-only канон)
   original_resources/          исходные .BIN/.HD, исполняемый файл, инструменты распаковки
   converted_resourses/         декомпилированные скрипты и конвертированные медиа
-    chapters/                  JA-канон реплик + события
-    events_full/               все вызовы с сырыми аргументами
-    scripts/                   сырые декомпилированные сцены
+    text/                      декодированные тексты: chapters/, events_full/, scripts/
+                               (допускается и плоская раскладка без text/ — утилиты поддерживают обе)
+    images/                    декодированные изображения (PNG)
+    music_wav/                 декодированная музыка (WAV)
+    sounds_wav/                декодированные эффекты (WAV)
     voices_wav/                декодированные голоса (в git не коммитятся)
   unused_resourses/            ресурсы, не использованные в игре
 <translation>/                 dictionary.md, addresses.md
@@ -561,9 +563,8 @@ PROVISIONAL/??? → чек-лист `project-checks`.
 ```text
 <source>/
   original_resources/   исходные .BIN/.HD, исполняемый файл, инструменты распаковки
-  converted_resourses/  декомпилированные chapters/, events_full/, scripts/
-                        и сконвертированные изображения
-  converted_resourses/voices_wav/   декодированные голоса
+  converted_resourses/  text/{chapters,events_full,scripts}/, images/, music_wav/,
+                        sounds_wav/, voices_wav/ (см. §2; плоская раскладка тоже поддерживается)
   unused_resourses/     неиспользованные в игре ресурсы
 ```
 

@@ -58,7 +58,11 @@ OUT_DIR = os.path.join(ROOT, "RENPY_GAME", "game", "audio", "voices")
 MANIFEST = os.path.join(ROOT, "WORKFLOW", "references", "voice_id_map.csv")
 CHAPTERS_DIR = os.path.join(ROOT, "RENPY_GAME", "game", "chapters")
 CHARACTERS = os.path.join(ROOT, "RENPY_GAME", "game", "characters.rpy")
-SRC_DIR = os.path.join(ROOT, "SOURCE", "converted_resourses", "chapters")
+_CONV = os.path.join(ROOT, "SOURCE", "converted_resourses")
+# Тексты источника: text/chapters в шаблоне, chapters в старых проектах.
+SRC_DIR = os.path.join(_CONV, "text", "chapters")
+if not os.path.isdir(SRC_DIR):
+    SRC_DIR = os.path.join(_CONV, "chapters")
 REPORT = os.path.join(ROOT, "WORKFLOW", "reports", "voice_convert.md")
 CHECK_REPORT = os.path.join(ROOT, "WORKFLOW", "reports", "voice_check.md")
 

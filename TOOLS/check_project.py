@@ -53,7 +53,10 @@ GAME = os.path.join(ROOT, "RENPY_GAME", "game")
 TL_DIR = os.path.join(GAME, "tl")
 CHAPTERS = os.path.join(GAME, "chapters")
 VOICES_DIR = os.path.join(GAME, "audio", "voices")
-CHAPTER_STATS = os.path.join(ROOT, "SOURCE", "converted_resourses", "chapter_stats.json")
+_CONV = os.path.join(ROOT, "SOURCE", "converted_resourses")
+CHAPTER_STATS = os.path.join(_CONV, "text", "chapter_stats.json")
+if not os.path.isfile(CHAPTER_STATS):
+    CHAPTER_STATS = os.path.join(_CONV, "chapter_stats.json")
 IMAGE_MAP = os.path.join(ROOT, "WORKFLOW", "references", "image_id_map.csv")
 REPORT = os.path.join(ROOT, "WORKFLOW", "reports", "check_project.md")
 

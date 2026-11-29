@@ -37,8 +37,14 @@ import time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME_DIR = os.path.join(REPO, "RENPY_GAME", "game")
 TL_DIR = os.path.join(GAME_DIR, "tl")
-# Путь к SDK задаётся окружением; стандартный путь в контейнере — fallback.
-RENPY_SH = os.environ.get("RENPY_SH") or shutil.which("renpy") or "/opt/renpy/renpy.sh"
+# Путь к SDK задаётся окружением; в контейнере RENPY_HOME указывает
+# на прямой скрипт SDK (без xvfb-обёртки) — smoke сам управляет DISPLAY.
+_sdk_home = os.environ.get("RENPY_HOME")
+_sdk_script = os.path.join(_sdk_home, "renpy.sh") if _sdk_home else ""
+RENPY_SH = (os.environ.get("RENPY_SH")
+            or (_sdk_script if os.path.exists(_sdk_script) else "")
+            or shutil.which("renpy")
+            or os.path.join(os.sep, "opt", "renpy", "renpy.sh"))
 NOOP_EDITOR = os.path.join(REPO, "TOOLS", "renpy_noop_editor.py")
 SHOT_DIR = os.path.join(REPO, ".tmp", "renpy_gui")
 FFMPEG = shutil.which("ffmpeg") or "ffmpeg"

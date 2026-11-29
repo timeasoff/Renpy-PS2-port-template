@@ -35,7 +35,11 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC_DIR = os.path.join(ROOT, "SOURCE", "converted_resourses", "chapters")
+_CONV = os.path.join(ROOT, "SOURCE", "converted_resourses")
+# Поддерживаем обе раскладки: тексты в text/chapters (шаблон) и chapters (старые проекты).
+SRC_DIR = os.path.join(_CONV, "text", "chapters")
+if not os.path.isdir(SRC_DIR):
+    SRC_DIR = os.path.join(_CONV, "chapters")
 MAP_PATH = os.path.join(ROOT, "WORKFLOW", "references", "image_id_map.csv")
 
 FIELDNAMES = ["image_id", "kind", "filename", "source", "notes", "uses", "chapters"]

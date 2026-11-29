@@ -58,7 +58,10 @@ ROOT = Path(__file__).parent.parent
 GAME = ROOT / "RENPY_GAME" / "game"
 CHAPTERS_DIR = GAME / "chapters"
 TL_RU_DIR = GAME / "tl" / "russian"
-SRC_DIR = ROOT / "SOURCE" / "converted_resourses" / "chapters"
+_CONV = ROOT / "SOURCE" / "converted_resourses"
+SRC_DIR = _CONV / "text" / "chapters"
+if not SRC_DIR.is_dir():
+    SRC_DIR = _CONV / "chapters"
 MANIFEST = ROOT / "WORKFLOW" / "references" / "voice_id_map.csv"
 VOICES_DIR = GAME / "audio" / "voices"
 SMA_ROOT = ROOT / "WORKFLOW" / "reports" / "sma"
