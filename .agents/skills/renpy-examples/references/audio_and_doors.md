@@ -6,7 +6,7 @@
 ## Музыка — часть смены сцены
 
 ```renpy
-    # [BGM bgm play=+18] → new_music внутри *_fx, отдельного play music НЕ бывает
+    # [BGM bgm play=+18] → new_music внутри *_fx, когда меняется сама сцена
     $ dissolve_fx("forest", new_music="t18")
     call overlay_screen("forest", "The Road (Highway)") from _call_overlay_screen_5
 ```
@@ -16,7 +16,32 @@
     stop music fadeout 1.0                       # уход в тишину перед переходом
 ```
 
-`new_music` — аргумент `*_fx`: музыка меняется **вместе** с фоном/эффектом.
+Отдельный `play music` тоже допустим и встречается в готовой части — когда
+музыку нужно сменить **без** `*_fx`, например в начале части или перед выбором:
+
+```renpy
+    play music t3
+
+    # Гейты доп. сцен: при показе extra уходим в чёрный и в следующую главу
+    if tundele < 40:
+        $ tndl_shown = tndl_call_extra(True, tun_event)
+        if tndl_shown:
+            $ fade_fx("black")
+            stop music fadeout 1.0
+            jump ch2
+    if tundele >= 211:
+        $ tndl_shown = tndl_call_extra(False, dele_event)
+        if tndl_shown:
+            $ fade_fx("black")
+            stop music fadeout 1.0
+            jump ch2
+
+    $ portrait_choice([...])
+```
+
+Итого: `new_music` меняет трек вместе с фоном/эффектом; отдельный
+`play music t{K-1}` / `stop music fadeout 1.0` используется, когда смена
+музыки не привязана к `*_fx` (начало части, гейты, ожидание выбора).
 
 ## Звук поверх реплики и спрайтов
 
@@ -67,7 +92,8 @@
 
 ## Чек-лист для агента
 
-- [ ] `[BGM play=+K]` → `new_music` внутри `*_fx`, а не отдельный `play music`.
+- [ ] `[BGM play=+K]` → `new_music` внутри `*_fx` **или** отдельный `play music`,
+      если смена музыки не привязана к смене сцены; `stop music fadeout` перед переходом.
 - [ ] `[SE seN play=+K]` → `play sound <имя>`; алиас есть в `definitions`.
 - [ ] Звук стоит в той же точке, что и событие источника (до/после реплики).
 - [ ] Удар → `hit_fx`, а не подмена фона; у двери → `call open_door(...)`, а не `fade_fx`.
