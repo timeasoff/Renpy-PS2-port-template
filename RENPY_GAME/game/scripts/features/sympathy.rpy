@@ -1,37 +1,20 @@
 ## sympathy.rpy - Система симпатии (Tsun/Dere)
 
 # ============================================
-# ШРИФТ ДЛЯ СИСТЕМЫ СИМПАТИИ
+# ШРИФТ И UI — из sympathy_config.rpy (профиль проекта).
 # ============================================
-define sympathy_font = "fonts/KuroHanaMincho.ttf"
-
-# Изображения для UI симпатии
-image gui_sympathy_bar = "gui/project_specific/sympathy/bar.webp"
-image gui_sympathy_arrow = "gui/project_specific/sympathy/arrow.webp"
-image gui_sympathy_up = "gui/project_specific/sympathy/up.webp"
-image gui_sympathy_down = "gui/project_specific/sympathy/down.webp"
-image gui_sympathy_hud_icon = "gui/project_specific/sympathy/hud_icon.webp"
-
-# Иконки персонажей для отображения при изменении симпатии
-image louise_icon = "gui/project_specific/sympathy/louise_icon.webp"
-image haruna_icon = "gui/project_specific/sympathy/haruna_icon.webp"
-image henrietta_icon = "gui/project_specific/sympathy/henrietta_icon.webp"
-image siesta_icon = "gui/project_specific/sympathy/siesta_icon.webp"
-image tabitha_icon = "gui/project_specific/sympathy/tabitha_icon.webp"
-image kirche_icon = "gui/project_specific/sympathy/kirche_icon.webp"
+# В config заданы SYMPATHY_FONT и нейтральные image sympathy_*.
+# Иконки персонажей регистрируются из SYMPATHY_CHARACTERS (поле "icon").
+define sympathy_font = SYMPATHY_FONT
 
 # ============================================
 # ПЕРЕМЕННЫЕ СИМПАТИИ (НЕ persistent - для корректного rollback)
 # Диапазон: -100 (tsun) до +100 (dere), начало = 0 (нейтральный)
 # ============================================
-default louise_sympathy = 0
-default haruna_sympathy = 0
-default henrietta_sympathy = 0
-default siesta_sympathy = 0
-default tabitha_sympathy = 0
-default kirche_sympathy = 0
+# Значения создаются динамически: <key>_sympathy по каждому персонажу из
+# SYMPATHY_CHARACTERS (см. sympathy_config.rpy). Начало = 0 (нейтральный).
 
-# Маршрут главы 5 (route 1-6): вычисляется compute_zero_route() по макс. симпатии
+# Маршрут главы: вычисляется compute_zero_route() по макс. симпатии
 default zero_route = 1
 
 # Отслеживание "известных" персонажей (показываются в меню только после первого взаимодействия)
@@ -41,66 +24,23 @@ default known_characters = set()
 default sympathy_hud_visible = False
 
 # ============================================
-# ШКАЛА ТУНДЭРЕ (zero_tundele) — механика оригинала PS2, SCENE_0003.txt:
-#   tndl():2707-2728 — сброс в 127, шаг ±30, кламп 0..255;
-#   date():2551-2585 — < 40 → тундэре-событие (chapter_90),
-#                      >= 211 → дэре-событие (chapter_91, кормёжка = слот 0);
-#   getTunDeleScene():2485-2529 — выбор слота: event==0 → ×1, event==1 → ×4,
-#                      event==2 → приоритет (уровень 2), event>=3 → выбывает.
-# Отдельная шкала от zero_likes: в оригинале tndl() вызывается и после
-# like() других персонажей (знак может быть обратен знаку like).
+# ШКАЛА ТУНДЭРЕ (zero_tundele) — отдельная от zero_likes шкала PS2.
+# Нулевая точка, кламп, пороги сцен и веса слотов — в sympathy_config.rpy.
+# event==0 → ×1, event==1 → ×4, event==2 → приоритетный уровень, event>=3 → выбывает.
 # ============================================
-default zero_tundele = 127
+default zero_tundele = SYMPATHY_TUNDELE_INIT
 default zero_tundele_count = 0
-default zero_tun_event = [0, 0, 0, 0, 0, 0]
-default zero_dele_event = [0, 0, 0, 0, 0, 0]
+default zero_tun_event = [0] * SYMPATHY_SLOT_COUNT
+default zero_dele_event = [0] * SYMPATHY_SLOT_COUNT
 
-# Словарь данных персонажей для системы симпатии
+# Словарь данных персонажей строится из профильного конфига (sympathy_config.rpy).
 init python:
-    sympathy_characters = {
-        "louise": {
-            "name": "Louise",
-            "icon": "gui/project_specific/sympathy/louise_icon.webp",
-            "var": "louise_sympathy",
-            "color": "#e9acb3",
-            "has_tsun_dere": True  # Только у Louise есть tsun/dere
-        },
-        "haruna": {
-            "name": "Haruna",
-            "icon": "gui/project_specific/sympathy/haruna_icon.webp",
-            "var": "haruna_sympathy",
-            "color": "#4b4d51",
-            "has_tsun_dere": False
-        },
-        "henrietta": {
-            "name": "Henrietta",
-            "icon": "gui/project_specific/sympathy/henrietta_icon.webp",
-            "var": "henrietta_sympathy",
-            "color": "#782163",
-            "has_tsun_dere": False
-        },
-        "siesta": {
-            "name": "Siesta",
-            "icon": "gui/project_specific/sympathy/siesta_icon.webp",
-            "var": "siesta_sympathy",
-            "color": "#535a6a",
-            "has_tsun_dere": False
-        },
-        "tabitha": {
-            "name": "Tabitha",
-            "icon": "gui/project_specific/sympathy/tabitha_icon.webp",
-            "var": "tabitha_sympathy",
-            "color": "#b4dfec",
-            "has_tsun_dere": False
-        },
-        "kirche": {
-            "name": "Kirche",
-            "icon": "gui/project_specific/sympathy/kirche_icon.webp",
-            "var": "kirche_sympathy",
-            "color": "#e36566",
-            "has_tsun_dere": False
-        }
-    }
+    sympathy_characters = {c["key"]: c for c in SYMPATHY_CHARACTERS}
+
+    def _sympathy_default_key():
+        if SYMPATHY_DEFAULT_CHAR_KEY:
+            return SYMPATHY_DEFAULT_CHAR_KEY
+        return SYMPATHY_CHARACTERS[0]["key"] if SYMPATHY_CHARACTERS else "unknown"
 
 # ============================================
 # ТРАНСФОРМАЦИИ ДЛЯ АНИМАЦИЙ
@@ -148,7 +88,7 @@ transform sympathy_arrow_anim(start_val, end_val, bar_width_px):
     linear 0.4 alpha 0.0
 
 # Анимация второго блока для Louise (tsun/dere + up)
-transform sympathy_louise_second_anim:
+transform sympathy_second_anim:
     xpos 1.0
     ypos 0.0
     anchor (1.0, 0.0)
@@ -179,8 +119,8 @@ screen sympathy_hud_icon():
             ypos 0.1
             anchor (1.0, 0.5)
             xoffset -20
-            idle "gui_sympathy_hud_icon"
-            hover "gui_sympathy_hud_icon"
+            idle "sympathy_hud_icon"
+            hover "sympathy_hud_icon"
             at icon_hover
             action ShowMenu("sympathy_status")
 
@@ -225,11 +165,11 @@ screen sympathy_notification(char_key, change_value):
             
             # 3. Иконка UP или DOWN (маленький размер)
             if change_value > 0:
-                add "gui_sympathy_up":
+                add "sympathy_up":
                     zoom 0.35
                     yalign 0.5
             elif change_value < 0:
-                add "gui_sympathy_down":
+                add "sympathy_down":
                     zoom 0.35
                     yalign 0.5
 
@@ -237,7 +177,7 @@ screen sympathy_notification(char_key, change_value):
 # ЭКРАН УВЕДОМЛЕНИЯ ДЛЯ LOUISE - ВТОРОЙ БЛОК (TSUN/DERE + ПРОГРЕСС-БАР)
 # ============================================
 
-screen sympathy_louise_second(change_value, old_value, new_value):
+screen sympathy_second(change_value, old_value, new_value):
     zorder 150
     modal False
     
@@ -246,11 +186,11 @@ screen sympathy_louise_second(change_value, old_value, new_value):
     $ text_color = "#ff69b4" if change_value > 0 else "#ff6b6b"
     
     # Прогресс бар по центру сверху (300 пикселей ширина)
-    add "gui_sympathy_bar" at sympathy_bar_anim
-    add "gui_sympathy_arrow" at sympathy_arrow_anim(old_value, new_value, 300)
+    add "sympathy_bar" at sympathy_bar_anim
+    add "sympathy_arrow" at sympathy_arrow_anim(old_value, new_value, 300)
     
     # Блок в правом верхнем углу: [tsun/dere] [UP]
-    frame at sympathy_louise_second_anim:
+    frame at sympathy_second_anim:
         xpos 1.0
         ypos 0.0
         anchor (1.0, 0.0)
@@ -272,7 +212,7 @@ screen sympathy_louise_second(change_value, old_value, new_value):
                 outlines [(2, "#000000", 0, 0)]
             
             # 2. Иконка UP (всегда, маленький размер)
-            add "gui_sympathy_up":
+            add "sympathy_up":
                 zoom 0.35
                 yalign 0.5
 
@@ -430,7 +370,7 @@ init python:
         else:
             show_sympathy_hud()
 
-    def update_sympathy(value, char_key="louise", min_val=-100, max_val=100,
+    def update_sympathy(value, char_key=None, min_val=SYMPATHY_MIN, max_val=SYMPATHY_MAX,
                         up_sound="audio/sfx/sympathy_up.wav", 
                         down_sound="audio/sfx/sympathy_down.wav"):
         """
@@ -443,6 +383,7 @@ init python:
         - Для Louise: дополнительно показываем прогресс-бар + блок [tsun/dere] [UP]
         """
         
+        char_key = char_key or _sympathy_default_key()
         # Получаем данные персонажа
         char_data = sympathy_characters.get(char_key, None)
         if char_data is None:
@@ -487,12 +428,12 @@ init python:
         # КЕЙС 2: Только для Louise - дополнительный блок с прогресс-баром
         # После задержки показываем прогресс-бар + [tsun/dere] [UP]
         # ============================================
-       # if char_key == "louise":
+       # if char_key == SYMPATHY_DEFAULT_CHAR_KEY:
             # Небольшая задержка перед вторым блоком
             #renpy.pause(0.3, hard=False)
             
             # Показываем второй экран для Louise (прогресс-бар + tsun/dere)
-           # renpy.show_screen("sympathy_louise_second", 
+           # renpy.show_screen("sympathy_second", 
                             #  change_value=value,
                             ##  new_value=new_value)
             
@@ -500,12 +441,13 @@ init python:
            # renpy.pause(2.8, hard=False)
             
             # Скрываем экран
-           # renpy.hide_screen("sympathy_louise_second")
+           # renpy.hide_screen("sympathy_second")
         
         return new_value
     
-    def get_sympathy(char_key="louise"):
+    def get_sympathy(char_key=None):
         """Получить текущее значение симпатии персонажа"""
+        char_key = char_key or _sympathy_default_key()
         char_data = sympathy_characters.get(char_key, None)
         if char_data:
             var_name = char_data["var"]
@@ -514,7 +456,7 @@ init python:
         
         return getattr(renpy.store, var_name, 0)
     
-    def set_sympathy(char_key, value, min_val=-100, max_val=100):
+    def set_sympathy(char_key, value, min_val=SYMPATHY_MIN, max_val=SYMPATHY_MAX):
         """Установить значение симпатии напрямую (без анимации)"""
         char_data = sympathy_characters.get(char_key, None)
         if char_data:
@@ -535,38 +477,25 @@ init python:
         return char_key in renpy.store.known_characters
 
     def compute_zero_route():
-        """Маршрут (route) главы 5 — аналог PS2 checkRoute() (SCENE_0003.txt).
+        """Маршрут — аналог PS2 checkRoute(): персонаж с МАКСИМАЛЬНОЙ симпатией.
 
-        JA-канон (SOURCE/decoded_resources/scripts/SCENE_0003.txt, function checkRoute):
-        маршрут = девушка с МАКСИМАЛЬНОЙ симпатией; при равенстве побеждает
-        более ранняя проверка в порядке PS2. Числовой route:
-            1 = Луиза, 2 = Кюрке, 3 = Табаса, 4 = Сиеста,
-            5 = Анриетта, 6 = Харуна.
-        PS2 дополнительно принудительно ставит route=1 (Луиза) при
-        zero_tundele_count >= 4; счётчик тундэре-метра в ремастере ведётся
-        с 2026-10-31 (zero_tundele, zero_tundele_count в sympathy.rpy;
-        инкремент — при показе портированной extra-сцены в ch1_10), но
-        оговорка >= 4 здесь пока не применяется — зафиксировано в
-        WORKFLOW/reports/log.md (запись 2026-10-31 «правка кода главы 1»).
-
-        Порядок проверок полностью повторяет checkRoute() из SCENE_0003:
-        Haruna (6), Siesta (4), Henrietta (5), Tabitha (3), Kirche (2).
-        Louise (1) — fallback, если ни одна из этих проверок не сработала.
-        Поэтому при равенстве всех шести значений, включая стартовые нули,
-        выбирается route 6: isMax(5) истинно.
+        Порядок проверок, номера маршрутов, порог тундэре и принудительный
+        маршрут задаются в sympathy_config.rpy из профиля проекта. При
+        равенстве побеждает более ранняя проверка; последний — fallback.
         """
-        # PS2 checkRoute() (SCENE_0003.txt:2930): при 4+ просмотренных
-        # тундэре/дэре-сценах маршрут принудительно Луиза (route 1).
-        if store.zero_tundele_count >= 4:
+        if (SYMPATHY_TUNDELE_THRESHOLD is not None
+                and store.zero_tundele_count >= SYMPATHY_TUNDELE_THRESHOLD):
+            return SYMPATHY_FORCED_ROUTE or 1
+        order = SYMPATHY_ROUTE_ORDER or [
+            (c["key"], i + 1) for i, c in enumerate(SYMPATHY_CHARACTERS)]
+        if not order:
             return 1
-        order = [("haruna", 6), ("siesta", 4), ("henrietta", 5),
-                 ("tabitha", 3), ("kirche", 2), ("louise", 1)]
         vals = [(name, route, get_sympathy(name)) for name, route in order]
         best = max(v for _, _, v in vals)
         for _, route, v in vals[:-1]:
             if v == best:
                 return route
-        return 1
+        return order[-1][1]
 
 # ============================================
 # ПРИМЕР ИСПОЛЬЗОВАНИЯ
@@ -583,21 +512,18 @@ init python:
 # # Переключить видимость
 # $ toggle_sympathy_hud()
 #
-# # Повысить симпатию Луизы на 10 (покажет оба блока + прогресс-бар)
-# $ update_sympathy(10, "louise")
+# # Повысить симпатию персонажа (ключ — из SYMPATHY_CHARACTERS)
+# $ update_sympathy(10, "<key>")
 #
-# # Понизить симпатию Луизы на 5 (покажет оба блока + прогресс-бар)
-# $ update_sympathy(-5, "louise")
+# # Понизить симпатию
+# $ update_sympathy(-5, "<key>")
 #
-# # Повысить симпатию Haruna на 15 (покажет только первый блок, без прогресс-бара)
-# $ update_sympathy(15, "haruna")
-#
-# # Получить текущую симпатию (диапазон -100 до +100)
-# $ current = get_sympathy("louise")
+# # Получить текущую симпатию (диапазон SYMPATHY_MIN..SYMPATHY_MAX)
+# $ current = get_sympathy("<key>")
 #
 # # Проверить, известен ли персонаж
-# if is_character_known("haruna"):
-#     "Haruna уже известна!"
+# if is_character_known("<key>"):
+#     "<роль> уже известна!"
 #
 # # Показать экран просмотра симпатии (видны только известные персонажи)
 # call screen sympathy_status
@@ -608,21 +534,23 @@ init python:
 # ============================================
 init python:
     def tndl(add=None):
-        """Шкала тундэре (SCENE_0003.txt tndl():2707-2728).
+        """Шкала тундэре: None → сброс в SYMPATHY_TUNDELE_INIT.
 
-        None → сброс в 127 (вызов tndl(null) в начале главы источника),
-        иначе прибавить add с клампом 0..255.
+        Иначе прибавить add с клампом SYMPATHY_TUNDELE_MIN..MAX.
+        Константы — из sympathy_config.rpy (профиль проекта).
         """
         if add is None:
-            renpy.store.zero_tundele = 127
+            renpy.store.zero_tundele = SYMPATHY_TUNDELE_INIT
         else:
-            cur = getattr(renpy.store, "zero_tundele", 127)
-            renpy.store.zero_tundele = max(0, min(255, cur + add))
+            cur = getattr(renpy.store, "zero_tundele", SYMPATHY_TUNDELE_INIT)
+            renpy.store.zero_tundele = max(
+                SYMPATHY_TUNDELE_MIN,
+                min(SYMPATHY_TUNDELE_MAX, cur + add))
 
     def tndl_pick(events):
         """Выбор слота extra-сцены (реплика getTunDeleScene():2485-2529 при
         restrict = false): уровень 2 (event == 2) приоритетен, иначе уровень 1
-        с весами (event == 0 → ×1, event == 1 → ×4, 確率4倍); event >= 3 →
+        с весами (event == 0 → ×1, event == 1 → ×4); event >= 3 →
         слот выбывает. Возвращает номер слота 0..5 или None (показывать
         нечего).
         """
@@ -642,56 +570,24 @@ init python:
 # ============================================
 
 # =============================================================================
-#  ВЫЗОВ EXTRA-СЦЕНЫ ПО СЛОТУ (2026-11-20)
-#  Канон PS2: getTunDeleScene() — SCENE_0003.txt:2485-2529;
-#  сцена = base + 2 + slot*3 + event[slot]; date() — :2550-2585:
-#    zero_tundele < 40   -> getTunScene()  (тундэре, base 1533 = chapter_90)
-#    zero_tundele >= 211 -> getDeleScene() (дэре,   base 1697 = chapter_91)
-#  base из SOURCE/decoded_resources/README.txt:85-86. Слот 0 дэре = 1699 = sp_l1 (кормёжка).
+#  ВЫЗОВ EXTRA-СЦЕНЫ ПО СЛОТУ
+#  base сцен, пороги и таблицы слотов — из sympathy_config.rpy (профиль проекта).
 # =============================================================================
 init python:
-    DELE_SCENES = {
-        # Слот 0 имеет три вариации по event[0]: 1699/1700/1701.
-        # 1699 = sp_l1, 1700 = sp_d1_scene_1700, 1701 = sp91_scene_1701 —
-        # все три резолвятся tndl_scene_label() и доступны из 7 гейтов даты.
-        0: "sp_l1",              # 1699 + 0 — уже подключён в 7 гейтах
-        1: "sp91_scene_1702",    # 1697 + 2 + 1*3 + 0
-        2: "sp91_scene_1705",
-        3: "sp91_scene_1708",
-        4: "sp91_scene_1711",
-        5: "sp91_scene_1714",
-    }
-    TUN_SCENES = {
-        0: "sp90_scene_1535",    # 1533 + 2 + 0*3 + 0
-        1: "sp90_scene_1538",
-        2: "sp90_scene_1541",
-        3: "sp90_scene_1544",
-        4: "sp90_scene_1547",
-        5: "sp90_scene_1550",
-    }
+    DELE_SCENES = SYMPATHY_DELE_SCENES
+    TUN_SCENES = SYMPATHY_TUN_SCENES
 
     def tndl_scene_label(is_tun, slot, event_value=0):
-        """Лейбл extra-сцены по канону: base + 2 + slot*3 + event[slot].
-
-        Все 6 слотов × 3 значения event — это 18 самостоятельных входов
-        (тундэре: 1535…1552, дэре: 1699…1716). Канон PS2:
-        getTunDeleScene() — SCENE_0003.txt:2485-2529.
-        """
-        base = 1533 if is_tun else 1697
+        """Лейбл extra-сцены: из таблицы слотов или base + 2 + slot*3 + event."""
+        base = SYMPATHY_TUN_BASE if is_tun else SYMPATHY_DELE_BASE
+        if not base:
+            return None
+        table = TUN_SCENES if is_tun else DELE_SCENES
+        if slot in table:
+            return table[slot]
         scene_id = base + 2 + slot * 3 + event_value
-        if is_tun:
-            return "sp90_scene_" + str(scene_id)
-        # Дэре, слот 0: event 0/1/2 → сцены 1699/1700/1701 — три разных входа.
-        # 1699 = sp_l1 (кормёжка); 1700 лежит в sp_d1.rpy под префиксом
-        # sp_d1_scene_* (в sp91.rpy сцены 1700 нет); 1701 = sp91_scene_1701.
-        # Раньше любое event[0] давало sp_l1, из-за чего sp_d1 и 1701 были
-        # недостижимы из основной линии (аудит extra, WORKFLOW/reports/scene_audit_extra.md §5.2).
-        if slot == 0:
-            if event_value == 0:
-                return "sp_l1"
-            if event_value == 1:
-                return "sp_d1_scene_1700"
-        return "sp91_scene_" + str(scene_id)
+        prefix = "sp90_scene_" if is_tun else "sp91_scene_"
+        return prefix + str(scene_id)
 
     def tndl_call_extra(is_tun, events, counter_kind="count"):
         """Выбрать слот и показать extra-сцену; вернуть True, если показана."""
@@ -699,6 +595,8 @@ init python:
         if slot is None:
             return False
         label = tndl_scene_label(is_tun, slot, events[slot])
+        if label is None:
+            return False
 
         if is_tun:
             store.zero_tun_event[slot] += 1
@@ -709,11 +607,14 @@ init python:
         return True
 
 # checkKiss() — PS2 SCENE_0003.txt:2955-2961:
-#   zero_kiss = zero_tundele_count >= 4 ? 0 : 1.
+#   zero_kiss = zero_tundele_count >= SYMPATHY_TUNDELE_THRESHOLD ? 0 : 1.
 # Ветка Kiss: 1 -> сцены 519/864/900/991, 0 -> 520/865/901/992.
 init python:
     def check_kiss():
-        store.zero_kiss = 0 if store.zero_tundele_count >= 4 else 1
+        if SYMPATHY_TUNDELE_THRESHOLD is None:
+            store.zero_kiss = 1
+        else:
+            store.zero_kiss = 0 if store.zero_tundele_count >= SYMPATHY_TUNDELE_THRESHOLD else 1
         return store.zero_kiss
 
 default zero_kiss = 1
