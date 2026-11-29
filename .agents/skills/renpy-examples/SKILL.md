@@ -32,6 +32,7 @@ JA — это недостаток порта, а не «особенность 
 ### Отдельные примеры (`references/`)
 
 - `references/fx_effects.md` — все `*_fx`: смена фона, CG-серия, музыка, вспышка, тряска.
+- `references/audio_and_doors.md` — музыка через `new_music`, SE через `play sound`, `hit_fx`, `open_door`.
 - `references/overlay_screen.md` — карточки/титры и уникальный `K`; антипаттерн «на каждый фон».
 - `references/sprites_and_voice.md` — `show_sprites`, `voice` и порядок строк.
 - `references/menu_and_sympathy.md` — `menu:` и результат ветки.
