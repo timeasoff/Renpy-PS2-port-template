@@ -225,6 +225,6 @@ default preferences.afm_time = 15
 # ============================================
 
 define config.save_directory = "project-vn-port"
-define config.window_icon = "gui/window_icon.png"
+define config.window_icon = "gui/project_specific/window_icon.png"
 
 define build.itch_project = "<PROJECT>"

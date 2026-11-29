@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Создать минимальный нейтральный GUI-набор, чтобы шаблон запускался без чужого арта.
+
+Ручной инструмент (НЕ часть агентского workflow). По умолчанию существующие
+файлы НЕ перезаписываются; `--force` перезаписывает только перечисленные ниже.
+Для другой игры замените сгенерированные файлы своей темой.
+"""
+import argparse
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_OUT = ROOT / "RENPY_GAME" / "game" / "gui"
+
+# rel_path -> (size, RGBA). Заливка намеренно нейтральная, без чужого стиля.
+FILES = {
+    "border.png": ((64, 64), (70, 70, 74, 255)),
+    "frame.png": ((64, 64), (45, 45, 48, 255)),
+    "textbox.png": ((1280, 180), (20, 20, 22, 230)),
+    "namebox.png": ((300, 60), (35, 35, 38, 255)),
+    "notify.png": ((400, 80), (30, 30, 32, 240)),
+    "skip.png": ((300, 80), (30, 30, 32, 240)),
+    "vl.png": ((1280, 180), (20, 20, 22, 220)),
+    "project_specific/window_icon.png": ((64, 64), (60, 60, 64, 255)),
+    "project_specific/game_menu.webp": ((1280, 720), (18, 18, 20, 255)),
+    "project_specific/main_menu.webp": ((1280, 720), (12, 12, 14, 255)),
+    "bar/top.png": ((64, 6), (60, 60, 64, 255)),
+    "bar/bottom.png": ((64, 6), (60, 60, 64, 255)),
+    "bar/left.png": ((6, 64), (60, 60, 64, 255)),
+    "bar/right.png": ((6, 64), (60, 60, 64, 255)),
+    "button/idle_background.png": ((300, 60), (48, 48, 52, 255)),
+    "button/hover_background.png": ((300, 60), (72, 72, 78, 255)),
+    "button/choice_idle_background.png": ((600, 60), (48, 48, 52, 255)),
+    "button/choice_hover_background.png": ((600, 60), (72, 72, 78, 255)),
+    "button/check_foreground.png": ((32, 32), (90, 90, 96, 255)),
+    "button/check_selected_foreground.png": ((32, 32), (150, 150, 156, 255)),
+    "button/radio_foreground.png": ((32, 32), (90, 90, 96, 255)),
+    "button/radio_selected_foreground.png": ((32, 32), (150, 150, 156, 255)),
+    "button/quick_idle_background.png": ((120, 40), (48, 48, 52, 255)),
+    "button/quick_hover_background.png": ((120, 40), (72, 72, 78, 255)),
+    "button/slot_idle_background.png": ((600, 80), (40, 40, 44, 255)),
+    "button/slot_hover_background.png": ((600, 80), (64, 64, 70, 255)),
+    "button/gallerybutton_idle_blank.png": ((200, 120), (40, 40, 44, 255)),
+    "button/gallerybutton_selecthover_blank.png": ((200, 120), (64, 64, 70, 255)),
+    "button/return_idle.png": ((60, 60), (48, 48, 52, 255)),
+    "button/return_hover.png": ((60, 60), (72, 72, 78, 255)),
+    "overlay/confirm.png": ((1280, 720), (0, 0, 0, 160)),
+    "overlay/game_menu.png": ((1280, 720), (0, 0, 0, 160)),
+    "overlay/game_menu_.png": ((1280, 720), (0, 0, 0, 120)),
+    "overlay/main_menu.png": ((1280, 720), (0, 0, 0, 120)),
+    "scrollbar/horizontal_idle_bar.png": ((64, 6), (50, 50, 54, 255)),
+    "scrollbar/horizontal_idle_thumb.png": ((20, 6), (90, 90, 96, 255)),
+    "scrollbar/horizontal_hover_bar.png": ((64, 6), (62, 62, 66, 255)),
+    "scrollbar/horizontal_hover_thumb.png": ((20, 6), (110, 110, 116, 255)),
+    "scrollbar/vertical_idle_bar.png": ((6, 64), (50, 50, 54, 255)),
+    "scrollbar/vertical_idle_thumb.png": ((6, 20), (90, 90, 96, 255)),
+    "scrollbar/vertical_hover_bar.png": ((6, 64), (62, 62, 66, 255)),
+    "scrollbar/vertical_hover_thumb.png": ((6, 20), (110, 110, 116, 255)),
+    "slider/horizontal_idle_bar.png": ((64, 6), (50, 50, 54, 255)),
+    "slider/horizontal_idle_thumb.png": ((20, 20), (90, 90, 96, 255)),
+    "slider/horizontal_hover_bar.png": ((64, 6), (62, 62, 66, 255)),
+    "slider/horizontal_hover_thumb.png": ((20, 20), (110, 110, 116, 255)),
+    "slider/vertical_idle_bar.png": ((6, 64), (50, 50, 54, 255)),
+    "slider/vertical_idle_thumb.png": ((20, 20), (90, 90, 96, 255)),
+    "slider/vertical_hover_bar.png": ((6, 64), (62, 62, 66, 255)),
+    "slider/vertical_hover_thumb.png": ((20, 20), (110, 110, 116, 255)),
+}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="каталог gui")
+    ap.add_argument("--force", action="store_true", help="перезаписать существующие")
+    args = ap.parse_args()
+
+    created = skipped = 0
+    for rel, (size, color) in FILES.items():
+        target = args.out / rel
+        if target.exists() and not args.force:
+            skipped += 1
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGBA", size, color).save(target)
+        created += 1
+    print("gui placeholders: created=%d skipped=%d dir=%s" % (created, skipped, args.out))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

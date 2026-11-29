@@ -72,19 +72,19 @@
 # ============================================================================
 
 # ----------------------------------------------------------------------------
-#  ФОНЫ ПО УМОЛЧАНИЮ (захардкожены, но переопределяются аргументом background=)
+#  ФОНЫ ПО УМОЛЧАНИЮ — нейтральные значения шаблона.
+#  Конкретную игру задаёт профиль или аргументы background= / music= вызова.
 # ----------------------------------------------------------------------------
-define PORTRAIT_CHOICE_BG = "images/bg/choice_portrait.webp"   # экран выбора девушки
-define SPRITE_CHOICE_BG   = "images/bg/hallway_night.webp"     # экран "куда пойти"
+define PORTRAIT_CHOICE_BG = None   # None -> чёрный кадр
+define SPRITE_CHOICE_BG   = None
 
 # Позиция/масштаб фона - имя трансформы из sf_effect.rpy:
-# "center" -> bg_center (zoom 0.85) | "default" -> bg_default (zoom 1) | "vignette" -> bg_vignette (zoom 0.65).
-# Так фон на экране выбора выглядит ИДЕНТИЧНО фону в предыдущей сцене и не "скачет".
+# "center" -> bg_center | "default" -> bg_default | "vignette" -> bg_vignette.
 define PORTRAIT_CHOICE_BG_POS = "vignette"
 define SPRITE_CHOICE_BG_POS   = "fullscreen"
 
-# Музыка по умолчанию для обоих экранов
-define CHOICE_DEFAULT_MUSIC = "t3"
+# Музыка по умолчанию: None -> не менять текущий трек.
+define CHOICE_DEFAULT_MUSIC = None
 
 # Чёрный кадр, в который уходим после выбора (как $ fade_fx("black", ...)).
 define CHOICE_BLACK_IMAGE = "black"
@@ -260,7 +260,7 @@ screen portrait_choice_screen(choices, background, bg_position="center"):
 
     # Фон показываем ТОЙ ЖЕ трансформой, что и в диалогах (bg_center и т.п.) -
     # разрешение/перспектива совпадают с предыдущей сценой, без "скачка".
-    add background at _choice_bg_transform(bg_position)
+    add (background or CHOICE_BLACK_IMAGE) at _choice_bg_transform(bg_position)
 
     if bg_position == "vignette":
         add "border" at border_left
@@ -284,10 +284,14 @@ screen portrait_choice_screen(choices, background, bg_position="center"):
 
                 at _pc_portrait_focus
 
-                # Портрет вписан в карточку - не растягивается на весь экран
-                add data.get("portrait_choice", "gui/system/portraits/choices/placeholder.webp"):
-                    fit "cover"
-                    xysize (PORTRAIT_W, PORTRAIT_H)
+                # Портрет вписан в карточку; если ассет не зарегистрирован —
+                # нейтральная однотонная заглушка, а не missing file.
+                if data.get("portrait_choice"):
+                    add data["portrait_choice"]:
+                        fit "cover"
+                        xysize (PORTRAIT_W, PORTRAIT_H)
+                else:
+                    add Solid("#4a4a4a", xsize=PORTRAIT_W, ysize=PORTRAIT_H)
 
     # Нижний бар с подписью - подложка как у кнопки обычного menu (картинка)
     frame:
@@ -316,7 +320,7 @@ screen sprite_choice_screen(choices, background, default_sprite, bg_position="ce
     default current_sprite = default_sprite
 
     # Фон показываем ТОЙ ЖЕ трансформой, что и в диалогах - без "скачка".
-    add background at _choice_bg_transform(bg_position)
+    add (background or CHOICE_BLACK_IMAGE) at _choice_bg_transform(bg_position)
 
     # Спрайт персонажа справа (в том же масштабе, что и обычные персонажи).
     # Показываем ТОЛЬКО если у наведённого варианта есть спрайт.
