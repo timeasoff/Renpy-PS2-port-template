@@ -9,6 +9,8 @@
 - `portraits/*.webp` — портреты для экранов выбора (`portrait_choice`).
   Имена файлов должны совпадать со значениями `portrait_choice` в
   `char_data` (`characters.rpy`);
+- `sympathy/*.webp` — иконки и стрелки шкалы симпатии (`sympathy.rpy`).
+  Путь задан в `image gui_sympathy_*` и в `sympathy_characters`;
 
 Пустые значения `portrait_choice` допустимы: экран выбора покажет
 нейтральную однотонную заглушку вместо портрета.

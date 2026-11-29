@@ -65,7 +65,32 @@ FILES = {
     "slider/vertical_idle_thumb.png": ((20, 20), (90, 90, 96, 255)),
     "slider/vertical_hover_bar.png": ((6, 64), (62, 62, 66, 255)),
     "slider/vertical_hover_thumb.png": ((20, 20), (110, 110, 116, 255)),
+    # Дополнительные файлы, на которые ссылаются экраны шаблона.
+    "button/check_idle_foreground.png": ((32, 32), (90, 90, 96, 255)),
+    "button/check_hover_foreground.png": ((32, 32), (110, 110, 116, 255)),
+    "button/radio_idle_foreground.png": ((32, 32), (90, 90, 96, 255)),
+    "button/radio_hover_foreground.png": ((32, 32), (110, 110, 116, 255)),
+    "button/quick_idle.webp": ((120, 40), (48, 48, 52, 255)),
+    "button/quick_hover.webp": ((120, 40), (72, 72, 78, 255)),
+    "confirm_frame.png": ((64, 64), (45, 45, 48, 255)),
+    "namebox.webp": ((300, 60), (35, 35, 38, 255)),
+    "frame_wood.webp": ((1280, 720), (30, 24, 20, 255)),
 }
+
+# Мобильный вариант темы: те же файлы под префиксом phone/.
+for _rel, _spec in list(FILES.items()):
+    if _rel.startswith("project_specific/"):
+        continue
+    FILES["phone/" + _rel] = _spec
+FILES["phone/nvl.png"] = ((1280, 180), (20, 20, 22, 220))
+
+# Иконки шкалы симпатии — графика конкретной игры, но заглушки нейтральные.
+for _name in ("louise", "haruna", "henrietta", "siesta", "tabitha", "kirche"):
+    FILES["project_specific/sympathy/%s_icon.webp" % _name] = (
+        (64, 64), (80, 80, 86, 255))
+for _name in ("arrow", "bar", "down", "up", "hud_icon"):
+    FILES["project_specific/sympathy/%s.webp" % _name] = (
+        (64, 64), (70, 70, 76, 255))
 
 
 def main() -> int:
