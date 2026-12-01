@@ -20,7 +20,7 @@ TOOLS/
 
 | Группа | Файлы | Зачем |
 |---|---|---|
-| Статические проверки | `check_project`, `check_assets`, `check_placeholders`, `check_renpy_syntax`, `check_typography`, `check_voice_transcriptions` | коды E/W/I, переводимые строки, id(K), синтаксис, типографика, голосовые пары |
+| Статические проверки | `check_project`, `check_assets`, `check_placeholders`, `check_renpy_syntax`, `check_typography`, `check_voice_transcriptions`, `fix_en_ellipsis`, `check_thought_format`, `check_duplicate_translations` | коды E/W/I, переводимые строки, id(K), синтаксис, типографика, голосовые пары; замена `...` → `…` в EN, проверка формата мыслей, дубли old/new |
 | Сверка смысла | `omission_precheck` | детерминированный pre-check пропусков JA → EN → RU (evidence, не вердикт) |
 | Справочники id | `build_image_id_map`, `replace_bg_placeholders`, `rename_sprite_tags` | собрать `image id → имя` из источника, подставить имена вместо `id(K)`, переименовать теги спрайтов по явной карте (`sprite_tag_map.csv`, dry-run по умолчанию) |
 | Оркестрация | `targets`, `task_board`, `chapter_pipeline` | резолв целей, доска задач, фазы чек-листа |
