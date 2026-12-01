@@ -429,8 +429,30 @@ fix_en_ellipsis --chapter <N> [--apply]  # замена ... → … в EN-баз
 check_thought_format --chapter <N> [--apply]  # проверка/исправление оформления мыслей _(мысль)_ → th без скобок/подчёркиваний в EN/RU
 check_duplicate_translations --chapter <N>  # проверка дублей old/new в tl/; одинаковый new у разных old — INFO, дубли пары — ERROR
 fix_wrapper_quotes --chapter <N> [--apply]  # снять 「...」 и «...» с реплик; убрать одиночные знаки и сломанные `\"`
+check_tl_pair_integrity --chapter <N>  # структура tl-пар: old+new, \n, {#tag}, наборы тегов JA/RU
+check_language_bucket --chapter <N>  # русский в JA new, японский в RU new (перевод не применится)
+check_old_sync --chapter <N>  # old в tl != EN-база по {#tag} (перевод молча не применится)
+check_untranslated_filtered --chapter <N>  # new == old, кроме пунктуации и тегов
+check_ellipsis_consistency --chapter <N>  # класс многоточия в old vs new (только evidence)
+check_punctuation_tail --chapter <N>  # разный конечный знак в old и new (только evidence)
+check_thought_pairing --chapter <N>  # непарные скобки мыслей с учётом соседних записей
+fix_leaked_voice_markers --chapter <N>  # [voice N] / voice=NNNN в тексте реплики; [--apply]; JA -- только явный дефект
+fix_new_edge_spaces --chapter <N>  # крайние ASCII-пробелы в new (U+3000 не трогается) [--apply]
 output_util                          # общий безопасный вывод (cp1251), лимит печати
 ```
+
+### Механические проверки перевода -- когда запускать
+
+| Скрипт | Когда запускать |
+|---|---|
+| `check_tl_pair_integrity` | после каждой порции old/new, до автопроверки: дыра в паре, теге или наборе ключей JA/RU |
+| `check_language_bucket` | после перевода главы и перед переключением языка: русский в JA-бакете, японский в RU-бакете |
+| `check_old_sync` | после правки EN-базы или old: расхождение с базой = перевод молча не применится |
+| `check_untranslated_filtered` | после перевода части: непереведённые строки, в которых есть буквы |
+| `check_ellipsis_consistency`, `check_punctuation_tail`, `check_thought_pairing` | в аудите части -- только evidence; решение принимает человек |
+| `fix_leaked_voice_markers` | перед сборкой: [voice N] / voice=NNNN в тексте; сначала отчёт, потом --apply; JA -- только при явном дефекте |
+| `fix_new_edge_spaces` | после перевода: крайние ASCII-пробелы в new (U+3000 не трогается) |
+| `fix_en_ellipsis`, `check_thought_format`, `fix_wrapper_quotes`, `check_duplicate_translations` | см. точки входа выше и скиллы tl-en-ru / russian-* |
 
 **Что какой пункт закрывает** (полнота инструкции по шагам порта):
 
@@ -443,6 +465,10 @@ output_util                          # общий безопасный выво�
 | Типографика EN (`...` → `…`) и формат мыслей | `fix_en_ellipsis`, `check_thought_format` |
 | Дубли старых переводов old/new | `check_duplicate_translations` |
 | Кавычки-обрамления и сломанные знаки | `fix_wrapper_quotes` |
+| Структура tl-пар и покрытие JA/RU | `check_tl_pair_integrity` |
+| Язык бакета, синхрон old, непереведённые строки | `check_language_bucket`, `check_old_sync`, `check_untranslated_filtered` |
+| Многоточие, конечный знак, скобки мыслей | `check_ellipsis_consistency`, `check_punctuation_tail`, `check_thought_pairing` |
+| Вкрапления voice и пробелы в new | `fix_leaked_voice_markers`, `fix_new_edge_spaces` |
 | Ren'Py API ремастера | `renpy-remaster-api` |
 | Ассеты (BGM, SE, справочник id, оригиналы) | `assets` |
 | Проверка качества | `project-checks` + автопроверка |
