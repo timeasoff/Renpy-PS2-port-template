@@ -428,6 +428,7 @@ omission_precheck --chapter <N>_<M>  # детерминированный pre-ch
 fix_en_ellipsis --chapter <N> [--apply]  # замена ... → … в EN-базе + old/new в tl/ja+ru (dry-run по умолчанию)
 check_thought_format --chapter <N> [--apply]  # проверка/исправление оформления мыслей _(мысль)_ → th без скобок/подчёркиваний в EN/RU
 check_duplicate_translations --chapter <N>  # проверка дублей old/new в tl/; одинаковый new у разных old — INFO, дубли пары — ERROR
+fix_wrapper_quotes --chapter <N> [--apply]  # снять 「...」 и «...» с реплик; убрать одиночные знаки и сломанные `\"`
 output_util                          # общий безопасный вывод (cp1251), лимит печати
 ```
 
@@ -441,6 +442,7 @@ output_util                          # общий безопасный выво�
 | Переводы (EN-база, `old/new`, бакеты, `PROMTS.md`) | `tl-en-ru` |
 | Типографика EN (`...` → `…`) и формат мыслей | `fix_en_ellipsis`, `check_thought_format` |
 | Дубли старых переводов old/new | `check_duplicate_translations` |
+| Кавычки-обрамления и сломанные знаки | `fix_wrapper_quotes` |
 | Ren'Py API ремастера | `renpy-remaster-api` |
 | Ассеты (BGM, SE, справочник id, оригиналы) | `assets` |
 | Проверка качества | `project-checks` + автопроверка |
