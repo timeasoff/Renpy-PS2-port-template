@@ -43,6 +43,9 @@ strings.json
 # --- Генерируемые промпты субагентов (состояние — в task_board.json) ---
 /WORKFLOW/reports/tasks/prompts/
 
+# --- Кэш chapter_pipeline (MD5/фазы; пересоздаётся первым --run) ---
+/WORKFLOW/reports/pipeline_state.json
+
 # --- Бинарные медиа и видео: глобально, без привязки к папке ---
 *.png
 *.ogg

@@ -1127,6 +1127,9 @@ def project_context(ch: Chapter) -> str:
 только глобы, никогда - полные японские имена файлов.
 
 ПРОВЕРКИ, СПРАВОЧНИКИ И ГЛАВНЫЕ ФАЙЛЫ:
+  python TOOLS/chapter_pipeline.py --chapter <цель части> --run
+                                      # ЕДИНАЯ проверка: синтаксис, типографика RU/EN, заглушки,
+                                      #   ассеты, голоса, check_project, omission; rc=1 -> правь и повтори
   python TOOLS/check_project.py       -> WORKFLOW/reports/check_project.md (E1-E10, W1-W6, I1)
   {PS2_TO_RENPY_CSV}   (карта событий PS2 -> Ren'Py; если файл ещё не создан —
                        уточнять по source и скиллу renpy-remaster-api)
@@ -1141,7 +1144,8 @@ def project_context(ch: Chapter) -> str:
     источника, соответствие глав, speaking roles, события, ресурсы, вопросы.
   AGENTS.md - раздел 3 (единица работы и резка), 4 (порядок работы),
     5 (правила, жизненный цикл сигнала, неопределённость), 6 (инфраструктура),
-    7 (скиллы и порядок слоёв), 8 (отчёты), 9 (чек-лист приёмки части).
+    7 (скиллы и порядок слоёв), 8 (отчёты), 9 (чек-лист приёмки — скилл
+    project-checks, §4).
   TRANSLATION/dictionary.md, TRANSLATION/addresses.md, TRANSLATION/PROMTS.md.
   Скиллы: .agents/skills/<name>/SKILL.md (названия - в AGENTS.md, раздел 7).
 
@@ -1510,7 +1514,7 @@ def prompt_first_launch(ch: Chapter) -> str:
 7. Для первой части определи границы, события, реплики, [voice N], BGM и фоны.
 И СРАЗУ ПЕРЕХОДИ К ИСПОЛНЕНИЮ: портируй первую часть по режиму
 «Порт части» (события -> voice -> реплика EN -> menu/choice -> jump,
-параллельно old/new в оба tl), затем python TOOLS/check_project.py
+параллельно old/new в оба tl), затем python TOOLS/chapter_pipeline.py --chapter {first.script_rel} --run
 и отчёт {first.report_rel}.
 После успешной подготовки НЕ останавливайся и НЕ проси разрешения начать:
 ANALYSIS -> CLASSIFICATION -> PROVISIONAL RESOLUTION -> EXECUTION.
@@ -1542,7 +1546,9 @@ def prompt_continue(ch: Chapter) -> str:
 реплика EN -> menu/choice -> jump + параллельные old/new в оба tl) и выполни
 его до конца в этом запуске: не повторяй уже сделанное, не переписывай
 работающее без нужды, но и не останавливайся на «плане».
-После записи файлов - самопроверка (self-review), python TOOLS/check_project.py,
+После записи файлов - самопроверка (self-review),
+python TOOLS/chapter_pipeline.py --chapter {ch.script_rel} --run
+(единая проверка; rc=1 -> правь ошибки своей части и повторяй до rc=0),
 дописка отчёта части и журнальных записей по необходимости.
 Ничего не удаляй молча; расхождения JA <-> EN <-> RU фиксируй в журнале.
 """.strip()
@@ -1588,8 +1594,13 @@ def prompt_port_part(ch: Chapter) -> str:
    искажение смысла); термины сверяй с dictionary.md, обращения - с addresses.md.
 5. Запись - только файлами проекта (скилл save-progress): порция части целиком
    (script + оба tl), без промежуточных каталогов.
-6. После записи - python TOOLS/check_project.py: ошибки E1-E10/W1-W6/I1 по
-   своей части исправляй, не откладывая; итог - WORKFLOW/reports/check_project.md.
+6. После записи - ЕДИНАЯ команда проверки:
+   python TOOLS/chapter_pipeline.py --chapter {ch.script_rel} --run
+   (синтаксис, типографика RU/EN, заглушки, ассеты, голоса, check_project,
+   omission pre-check - одним прогоном, с кэшем; агентные фазы остаются
+   pending - их ведёт супервизор). Отдельные сканеры руками НЕ запускай.
+   rc=1 -> исправляй ошибки своей части по отчётам фаз, не откладывая;
+   повтори до rc=0. Итог - WORKFLOW/reports/check_project.md.
 7. Отчёт части: {ch.report_rel} по шаблону AGENTS.md, раздел 8
    (источники и границы -> соответствие сцен -> неперенесённые вызовы ->
    голоса -> перевод EN/RU -> PROVISIONAL/??? -> чек-лист раздела 9).

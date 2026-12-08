@@ -31,6 +31,12 @@
     python TOOLS/chapter_pipeline.py --chapter <name>
     python TOOLS/chapter_pipeline.py --chapter extra
     python TOOLS/chapter_pipeline.py --chapter <chapter> [--phase P] [--reset] [--status]
+    python TOOLS/chapter_pipeline.py --chapter <target> --run   # неинтерактивный гейт:
+        механические фазы выполняются, агентные остаются pending; rc=1 при ошибке.
+
+--run — режим для субагента/CI: не ждёт Enter на агентных фазах и возвращает
+ненулевой код выхода, если хоть одна механическая фаза упала. Это единственная
+команда проверки части в операционном цикле (AGENTS.md §0).
 """
 from __future__ import annotations
 
@@ -364,8 +370,14 @@ def print_phase_details(result: PhaseResult) -> None:
 # ============================================================================
 
 def run_pipeline(target_raw: str, start_phase: Optional[str] = None,
-                 reset: bool = False) -> int:
-    """Запустить pipeline по цели. Возвращает код выхода."""
+                 reset: bool = False, run_only: bool = False) -> int:
+    """Запустить pipeline по цели. Возвращает код выхода.
+
+    run_only=True — неинтерактивный прогон: механические фазы выполняются,
+    агентные фазы остаются pending (без ожидания Enter). Код выхода != 0,
+    если хоть одна механическая фаза завершилась с ошибкой — чтобы агент
+    мог гейтиться на rc.
+    """
     try:
         target = resolve_target(ROOT, target_raw)
     except TargetError as e:
@@ -429,7 +441,7 @@ def run_pipeline(target_raw: str, start_phase: Optional[str] = None,
             print(f"  Задание агента: {run_hint}")
             print()
             interactive = False
-            if sys.stdin.isatty():
+            if not run_only and sys.stdin.isatty():
                 try:
                     input("  Нажмите Enter после выполнения...")
                     interactive = True
@@ -473,6 +485,20 @@ def run_pipeline(target_raw: str, start_phase: Optional[str] = None,
     print()
     print_phase_status(state)
     print()
+
+    if run_only:
+        print("  Режим --run: агентные фазы (слои агента) вне гейта порта — их ведёт оркестратор.")
+        print()
+
+    # Код выхода: 1, если хоть одна МЕХАНИЧЕСКАЯ фаза завершилась с ошибкой.
+    # Агентные фазы (pending в run_only) не делают rc ненулевым — их запускает
+    # супервизор отдельно через agent_workflow.
+    mechanical = {p[0] for p in PHASES if p[2] and not p[2].startswith("agent:")}
+    errors = [n for n in mechanical
+              if state.phase_results.get(n) and state.phase_results[n].status == "error"]
+    if errors:
+        print(f"  ОШИБКИ в фазах: {', '.join(errors)}")
+        return 1
     return 0
 
 
@@ -486,6 +512,9 @@ def main() -> int:
                         help="Начать с фазы")
     parser.add_argument("--reset", action="store_true", help="Сбросить состояние")
     parser.add_argument("--status", action="store_true", help="Только показать статус")
+    parser.add_argument("--run", action="store_true",
+                        help="Неинтерактивный прогон: механические фазы выполняются, "
+                             "агентные остаются pending. rc=1 при ошибке механической фазы.")
     args = parser.parse_args()
 
     if args.status:
@@ -500,7 +529,7 @@ def main() -> int:
         print_phase_status(state)
         return 0
 
-    return run_pipeline(args.chapter, args.phase, args.reset)
+    return run_pipeline(args.chapter, args.phase, args.reset, args.run)
 
 
 if __name__ == "__main__":
