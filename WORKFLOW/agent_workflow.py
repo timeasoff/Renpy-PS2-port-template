@@ -1115,6 +1115,10 @@ def project_context(ch: Chapter) -> str:
 Там зафиксированы структура источника, speaking roles, события, ресурсы,
 аномалии и открытые вопросы; конкретные числа и имена игр здесь не приводятся.
 Корень проекта: <root> (реальный путь определяется окружением, в промпт не пишется).
+СНАЧАЛА ПРОВЕРЬ НАЛИЧИЕ HANDOFF: если существует .tmp/{ch.part_id}_handoff.md
+(или .tmp/ch{ch.chapter}_*_handoff.md) — это разведка прошлой сессии;
+прочитай его ЦЕЛИКОМ ОДИН РАЗ и используй как готовый план; повторно
+разведывать источник, эталоны и словари НЕ нужно.
 
 ЕДИНИЦА РАБОТЫ - {_unit_block(ch)}
 Бакеты tl (плоские): {', '.join(TL_BUCKETS)}
@@ -1139,15 +1143,22 @@ def project_context(ch: Chapter) -> str:
   TRANSLATION/PROMTS.md     (правила перевода: 3 варианта, "-сан", троеточие, кавычки)
   transcriptions_ja_ru.csv, RENPY_GAME/game/audio/voices/, RENPY_GAME/game/characters.rpy  (голоса)
 
-ОБЯЗАТЕЛЬНЫЕ ДОКУМЕНТЫ (читай перед работой и применяй при любых решениях):
+ОБЯЗАТЕЛЬНОЕ ЧТЕНИЕ (минимальный набор, не более — это режим записи, не
+режим исследования):
   WORKFLOW/reports/project_profile.md - профиль <PROJECT>: фактические параметры
     источника, соответствие глав, speaking roles, события, ресурсы, вопросы.
-  AGENTS.md - раздел 3 (единица работы и резка), 4 (порядок работы),
-    5 (правила, жизненный цикл сигнала, неопределённость), 6 (инфраструктура),
-    7 (скиллы и порядок слоёв), 8 (отчёты), 9 (чек-лист приёмки — скилл
-    project-checks, §4).
-  TRANSLATION/dictionary.md, TRANSLATION/addresses.md, TRANSLATION/PROMTS.md.
-  Скиллы: .agents/skills/<name>/SKILL.md (названия - в AGENTS.md, раздел 7).
+  AGENTS.md - разделы 3 (единица работы и резка), 4 (порядок работы),
+    5 (правила, сигнал, неопределённость), 8 (отчёты) и §9 по ссылке на
+    скилл project-checks. Разделы 6-7 — по потребности.
+  Скиллы читай ТОЛЬКО те, что нужны шагу, на котором стоишь:
+    сейчас порт -> ps2-source, renpy-remaster-api; голоса -> voice-workflow;
+    перевод -> tl-en-ru; ассеты -> assets. Скилл project-checks — перед
+    финальным прогоном; self-review — перед записью; save-progress — при
+    записи порции. Остальные скиллы (russian-*, аудиторы, novel-editor) —
+    только если задача прямо про них.
+  Справочники — ПО ТРЕБОВАНИЮ, не целиком: TRANSLATION/dictionary.md
+    (ищи термин, не читай весь файл), TRANSLATION/addresses.md (только
+    нужный персонаж), TRANSLATION/PROMTS.md (правила оформления, 33 строки).
 
 ИЕРАРХИЯ ИСТОЧНИКОВ
 JA - канон (authoritative source of truth): SOURCE/decoded_resources/chapters/*.txt.
@@ -1496,9 +1507,10 @@ def prompt_first_launch(ch: Chapter) -> str:
 первой частью. Пользователь уже поручил обработать эту главу - это разрешение
 на выполнение; отдельного подтверждения «начинать ли?» не требуется.
 ПОДГОТОВИТЕЛЬНЫЙ ЭТАП (выполни в ЭТОМ же запуске, без остановки):
-1. Прочитай AGENTS.md целиком (разделы 3, 4, 5, 7, 8, 9).
-2. Прочитай скиллы ps2-source, project-constraints, renpy-remaster-api,
-   project-checks; перечитай TRANSLATION/dictionary.md, TRANSLATION/addresses.md, TRANSLATION/PROMTS.md.
+1. AGENTS.md уже в контексте: сразу работай по разделам 3, 4, 5, 8, 9,
+   НЕ открывай файл повторно инструментом чтения.
+2. Прочитай только нужные для резки скиллы ps2-source и renpy-remaster-api;
+   словари/адреса/PROMTS — точечно, при первом же конкретном термине.
 3. Прочитай ВСЮ главу источника: {ch.source_chapter_glob} целиком, затем
    {ch.source_events_glob} (точные set/next/selectItem/dateItem);
    статистика - SOURCE/decoded_resources/chapter_stats.json (ключ "{ch.stats_key}").
@@ -1535,8 +1547,8 @@ def prompt_continue(ch: Chapter) -> str:
 РЕЖИМ: ПРОДОЛЖЕНИЕ РАБОТЫ НАД ЧАСТЬЮ {ch.part_id}
 Продолжи работу над частью {ch.part_id} с её текущего состояния.
 Сначала проверь (без переспрашивания):
-- AGENTS.md (разделы 4, 5, 9) и скиллы ps2-source, renpy-remaster-api,
-  tl-en-ru, project-checks;
+- AGENTS.md уже в контексте: разделы 4, 5, 9 по ссылке, не перечитывай файл;
+  скиллы ps2-source, renpy-remaster-api, tl-en-ru, project-checks — при шаге;
 - сам файл части {ch.script_rel} (что уже портировано, где обрыв);
 - оба tl-бакета: какие строки уже получили old/new;
 - отчёт части {ch.report_rel}, если он есть;
@@ -1559,8 +1571,19 @@ def prompt_port_part(ch: Chapter) -> str:
 {project_context(ch)}
 РЕЖИМ: ПОРТ ЧАСТИ {ch.part_id}
 Цель: превратить границы части в готовый скрипт и обе переводные пары.
-0. Перечитай AGENTS.md, раздел 4 (порядок работы), и скиллы ps2-source,
-   renpy-remaster-api, tl-en-ru, voice-workflow, assets, project-checks.
+ПРАВИЛО РАБОТЫ: никакой полной разведки перед первой записью. Границы и
+содержимое части — только из источника; наработки прошлой сессии
+(.tmp/*.md, .tmp/*.txt) — лишь подсказка, не работа. Каждая строка
+порта пишется и записывается в файл проекта сразу, без выноса в
+scratch и без откладывания «пока не разберу всё». Лимит подготовительного
+этапа — не более 15 минут на чтение перед первой записью файла проекта;
+если есть handoff (.tmp/{ch.part_id}_handoff.md) — возьми его за готовую
+базу, не перечитывай источник и эталоны повторно.
+0. AGENTS.md уже в контексте — используй раздел 4 (порядок работы) по ссылке,
+   НЕ открывай файл повторно. Скиллы ps2-source и renpy-remaster-api —
+   по началу порта; остальные — на соответствующем шаге. Справочники
+   (dictionary/addresses/PROMTS) не читай целиком — точечный поиск по мере
+   надобности.
 1. Границы и содержимое части бери ТОЛЬКО из источника:
    {ch.source_chapter_glob} (порядок реплик и событий) и
    {ch.source_events_glob} (точные аргументы). Ни один вызов не переносится
@@ -1670,9 +1693,10 @@ def prompt_full_audit(ch: Chapter) -> str:
 {project_context(ch)}
 РЕЖИМ: ПОЛНЫЙ АУДИТ {ch.scope_object}
 Проведи полный аудит по слоям (порядок обязателен):
-0. Перечитай AGENTS.md, раздел 5 (жизненный цикл сигнала, неопределённость),
-   раздел 8 (отчёт) и раздел 9 (чек-лист); dictionary.md, addresses.md,
-   TRANSLATION/PROMTS.md; скилл project-checks.
+0. AGENTS.md уже в контексте: разделы 5 (жизненный цикл сигнала,
+   неопределённость), 8 (отчёт) и 9 (чек-лист) по ссылке, не перечитывай файл;
+   dictionary.md, addresses.md, TRANSLATION/PROMTS.md — точечно; скилл
+   project-checks — перед финальным прогоном.
 1. СМЫСЛОВАЯ СВЕРКА JA -> EN и JA -> RU: построчно по файлам {scope_area(ch)}
    и русским бакетам против {ch.source_chapter_glob} (аргументы событий -
    {ch.source_events_glob}). Ищи пропуски, добавления, смысловые сдвиги,
@@ -2568,7 +2592,10 @@ PROMPTS: list[PromptInfo] = [
         идут по id, EN-база пишется из JA прямо в скрипт, параллельно
         добавляются old/new в оба языка, в конце - jump, автопроверка и
         отчёт части. Аргументы событий берутся только из источника.
-        Использовать для переноса очередной (или первой) части главы.
+        РЕЖИМ ЗАПИСИ, А НЕ РЕЖИМ ИССЛЕДОВАНИЯ: полная разведка перед
+        первой записью запрещена; работа идёт инкрементально с записью
+        файлов проекта по ходу. Использовать для переноса очередной
+        (или первой) части главы.
         """.strip(),
         prompt_port_part,
     ),
@@ -2874,6 +2901,14 @@ def action_chapter_state(ch: Chapter) -> int:
     say(f"  Действие: состояние главы {ch.chapter_id} "
         f"(проектная глава {ch.chapter})")
     say(f"  Каталог: RENPY_GAME/game/chapters/{ch.chapter}/")
+    say()
+    hps = handoff_files_for_chapter(ch.chapter)
+    if hps:
+        for hp in hps:
+            say(f"  HANDOFF прошлой сессии: {hp}")
+        say("  Используй как готовую базу, не разведывай источник повторно.")
+    else:
+        say("  HANDOFF: не найден в .tmp/ (работа с чистого старта).")
     say()
     parts = _iter_chapter_parts(ch.chapter)
     stats = load_chapter_stats()
@@ -3700,9 +3735,83 @@ def print_phase_checklist(ch: Chapter) -> None:
     say()
 
 
+def port_steps(ch: Chapter) -> list[str]:
+    """Готовый порядок шагов порта части с путями (режим --apply чек-листа).
+
+    Для узкоконтекстной модели: субагенту не нужно выбирать, что делать —
+    он следует по этому списку, пишет файл проекта на каждом шаге и
+    прогоняет chapter_pipeline после записи.
+    """
+    steps: list[str] = []
+    hp = handoff_path_for(ch)
+    if hp:
+        steps.append(f"ШАГ 1 — Границы: прочитай handoff {hp} (сразу целиком, один раз)")
+        steps.append(f"      и НЕ перечитывай {ch.source_chapter_glob} повторно.")
+    else:
+        steps.append(f"ШАГ 1 — Границы: открой {ch.source_chapter_glob}")
+        steps.append(f"      и {ch.source_events_glob}; границы — только из источника.")
+    m = re.match(r"(\d+)", ch.part)
+    next_label = f"ch{ch.chapter}_{int(m.group(1))+1}" if m else "<следующая часть>"
+    steps.append(f"ШАГ 2 — script {ch.script_rel}: портируй события → вызовы, voice по id,")
+    steps.append(f"      реплика EN из JA, menu/choice, jump (конец → {next_label}).")
+    steps.append(f"ШАГ 3 — tl: old/new в оба бакета (tl/japanese/<bucket>, tl/russian/<bucket>)")
+    steps.append(f"      параллельно с каждой EN-строкой.")
+    steps.append(f"ШАГ 4 — записи: перед каждой записью self-review; манифест voice_id_map.csv")
+    steps.append(f"      + строки {ch.part_id}; audio_converter convert --apply --jobs 4;")
+    steps.append(f"      audio_converter check.")
+    steps.append(f"ШАГ 5 — проверка: python TOOLS/chapter_pipeline.py --chapter {ch.script_rel} --run")
+    steps.append(f"      (rc=1 -> правь ошибки своей части, повтори до rc=0).")
+    steps.append(f"ШАГ 6 — отчёт: {ch.report_rel} по шаблону AGENTS.md §8;")
+    steps.append(f"      журнал log.md (только отклонения, PROVISIONAL/???);")
+    steps.append(f"      запись в translation_plan.md (часть → ✅).")
+    return steps
+
+
+def handoff_path_for(ch: Chapter) -> str | None:
+    """Путь к handoff-файлу прошлой сессии (если есть), иначе None."""
+    base = f"{ch.part_id}_handoff.md"
+    candidates = [os.path.join(ROOT, ".tmp", base)]
+    if ch.chapter.isdigit():
+        candidates.append(os.path.join(ROOT, ".tmp", f"ch{ch.chapter}_{ch.part}_handoff.md"))
+    for c in candidates:
+        if os.path.isfile(c):
+            return c
+    return None
+
+
+def handoff_files_for_chapter(chapter: str) -> list[str]:
+    """Все handoff-файлы главы в .tmp/ (для действия chapter-state)."""
+    tmp = os.path.join(ROOT, ".tmp")
+    if not os.path.isdir(tmp):
+        return []
+    try:
+        names = os.listdir(tmp)
+    except OSError:
+        return []
+    pat = re.compile(rf"^ch{re.escape(chapter)}_[0-9A-Za-z]+_handoff\.md$")
+    return sorted(os.path.join(tmp, n) for n in names if pat.match(n))
+
+
 def action_phase_checklist(ch: Chapter) -> int:
-    """Действие: показать чек-лист фаз текущей части."""
+    """Действие: показать чек-лист фаз текущей части.
+
+    При CLI_APPLY — также распечатать готовый порядок шагов порта
+    (узкоконтекстная модель: не выбирает, а следует).
+    """
     print_phase_checklist(ch)
+    if CLI_APPLY:
+        say()
+        say("  ПОРЯДОК ШАГОВ ПОРТА (режим --apply, узкоконтекстная модель):")
+        for s in port_steps(ch):
+            say("  " + s)
+        say()
+        hp = handoff_path_for(ch)
+        if hp:
+            say(f"  HANDOFF найден: {hp}")
+        else:
+            say("  HANDOFF не найден — возьми границы из источника "
+                f"{ch.source_chapter_glob} / {ch.source_events_glob}.")
+        say()
     return 0
 
 
@@ -3712,7 +3821,8 @@ ACTIONS: list[ActionInfo] = [
         "Чек-лист фаз части/главы",
         "13 фаз работы с отметками [x]/[ ] и evidence из файлов проекта; "
         "первую незакрытую фазу помечает '->'; в охвате «вся глава» "
-        "фазы агрегированы по всем частям",
+        "фазы агрегированы по всем частям; --apply добавляет готовый "
+        "порядок шагов порта для узкоконтекстной модели",
         action_phase_checklist,
     ),
     ActionInfo(
@@ -4356,6 +4466,23 @@ def self_test_sma() -> int:
           and "git add" in texts["port-part"])
     check("В контексте промптов есть правило кодировки консоли",
           "cp1251" in texts["port-part"])
+    # Оптимизации для узкоконтекстной модели
+    check("Узкий контекст: port-part содержит запрет полной разведки",
+          "ПРАВИЛО РАБОТЫ" in texts["port-part"]
+          and "не более 15 минут" in texts["port-part"])
+    check("Узкий контекст: project_context содержит проверку handoff",
+          "СНАЧАЛА ПРОВЕРЬ НАЛИЧИЕ HANDOFF" in texts["port-part"])
+    check("Узкий контекст: AGENTS.md не перечитывается инструментом",
+          "НЕ открывай файл повторно" in texts["port-part"]
+          and "Перечитай AGENTS.md" not in texts["port-part"]
+          and "Прочитай AGENTS.md целиком" not in texts["port-part"])
+    check("Узкий контекст: обязательное чтение сокращено (по шагам)",
+          "ОБЯЗАТЕЛЬНОЕ ЧТЕНИЕ (минимальный набор" in texts["port-part"]
+          and "не читай целиком" in texts["port-part"])
+    check("Узкий контекст: готовые шаги порта с путями nonempty",
+          len(port_steps(Chapter(chapter="3", part="2"))) >= 6
+          and "ШАГ 1" in port_steps(Chapter(chapter="3", part="2"))[0]
+          and "script" in port_steps(Chapter(chapter="3", part="2"))[2])
 
     phase1 = texts["analyzer-phase1"]
     check("Фаза 1: слепая (blind)", "blind" in phase1.lower())
@@ -4442,8 +4569,9 @@ USAGE = """\
 
   python WORKFLOW/agent_workflow.py --action <id> [--chapter ЦЕЛЬ] [--part M]
                                  [--scope part|chapter] [--apply]
-      Выполняет действие (промпт не создаётся). --apply относится к замене
-      заглушек (по умолчанию dry-run).
+      Выполняет действие (промпт не создаётся). --apply: для замены
+      заглушек/конвертации - запись (по умолчанию dry-run); для
+      phase-checklist - печать готового порядка шагов порта части.
 
   python WORKFLOW/agent_workflow.py --self-test-sma
       Самопроверка оркестратора без изменения файлов.
