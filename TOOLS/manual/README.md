@@ -9,8 +9,12 @@ workflow. Они остаются в шаблоне, потому что пол�
 
 - `tl_parser.py` — собирает блоки `translate <language> strings:` из Ren'Py
   в один JSON и умеет обратно восстановить языковые папки из этого JSON.
-  Выход по умолчанию: `TOOLS/manual/json/<file>.json`, восстановление —
-  `TOOLS/manual/reversed/`. Оба каталога в `.gitignore`.
+  Дополнительно записывает позиции original-строк в игровых скриптах
+  (`source_refs`): после правки `english` в JSON изменения можно вернуть
+  обратно в скрипты через `--reverse JSON --sources` (проверка по хэшу,
+  `--dry-run` для предпросмотра). Выход по умолчанию:
+  `TOOLS/manual/json/<file>.json`, восстановление — `TOOLS/manual/reversed/`.
+  Оба каталога в `.gitignore`.
 - `generate_gui_placeholders.py` — создаёт минимальный нейтральный GUI-набор
   в `RENPY_GAME/game/gui/`, чтобы шаблон запускался без графики конкретной
   игры. Существующие файлы не трогает, `--force` перезаписывает только
