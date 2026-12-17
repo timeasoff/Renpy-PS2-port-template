@@ -13,19 +13,16 @@ from typing import Any
 
 
 def find_project_root() -> Path:
-    """Find the Ren'Py project root from cwd or the script's ./TOOLS location."""
+    """Find the Ren'Py project root from the script's location (parent of TOOLS/)."""
     script_dir = Path(__file__).resolve().parent
-    candidates = [Path.cwd(), script_dir, *script_dir.parents]
-    for candidate in candidates:
+    for candidate in [script_dir, *script_dir.parents]:
         if (candidate / "RENPY_GAME" / "game" / "tl").is_dir():
             return candidate.resolve()
-    # Expected layout is <project>/TOOLS/this_script.py.
+    # Expected layout is <project>/TOOLS/manual/this_script.py.
     return script_dir.parent.parent.resolve()
 
 
 PROJECT_ROOT = find_project_root()
-DEFAULT_TL_DIR = PROJECT_ROOT / "RENPY_GAME" / "game" / "tl"
-DEFAULT_REVERSE_DIR = PROJECT_ROOT / "TOOLS" / "manual" / "reversed"
 
 HEADER_RE = re.compile(
     r"^(?P<indent>[ \t]*)translate[ \t]+(?P<language>[A-Za-z0-9_-]+)[ \t]+strings[ \t]*:[ \t]*(?:#.*)?$"
@@ -38,9 +35,9 @@ class TranslationError(Exception):
     """A user-facing parsing or conversion error."""
 
 
-def resolve_project_path(value: str | Path) -> Path:
+def resolve_project_path(value: str | Path, root: Path) -> Path:
     path = Path(value).expanduser()
-    return path.resolve() if path.is_absolute() else (PROJECT_ROOT / path).resolve()
+    return path.resolve() if path.is_absolute() else (root / path).resolve()
 
 
 def _find_literal_end(text: str, allow_more_lines: bool) -> tuple[int, bool]:
@@ -410,9 +407,12 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument("--reverse", metavar="JSON", help="Восстановить .rpy файлы из JSON")
 
     parser.add_argument(
+        "--root",
+        help="корень проекта (по умолчанию — родитель TOOLS/, рядом с ним RENPY_GAME/game/tl)",
+    )
+    parser.add_argument(
         "--tl-dir",
-        default=str(DEFAULT_TL_DIR),
-        help=f"Папка переводов (по умолчанию: {DEFAULT_TL_DIR})",
+        help="папка переводов (по умолчанию: <root>/RENPY_GAME/game/tl; явный путь приоритетнее --root)",
     )
     parser.add_argument(
         "--base-language",
@@ -421,10 +421,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--start", type=int, default=0, help="Начальный индекс блока, включительно (по умолчанию: 0)")
     parser.add_argument("--end", type=int, default=None, help="Конечный индекс, не включительно; по умолчанию до конца файла")
-    parser.add_argument("--output", help="Путь выходного JSON; по умолчанию TOOLS/json/<имя файла>.json")
+    parser.add_argument(
+        "--output",
+        help="путь выходного JSON; по умолчанию <root>/TOOLS/manual/json/<имя файла>.json "
+             "(явный путь приоритетнее --root)",
+    )
     parser.add_argument(
         "--output-dir",
-        help=f"Каталог для восстановленных языковых папок (по умолчанию: {DEFAULT_REVERSE_DIR})",
+        help=f"каталог для восстановленных языковых папок (по умолчанию: <root>/TOOLS/manual/reversed)",
     )
     parser.add_argument("--overwrite", action="store_true", help="Разрешить перезапись .rpy при обратной генерации")
     return parser
@@ -434,10 +438,18 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
 
+    # --root (или автоопределение от расположения скрипта) задаёт корень проекта;
+    # явные --tl-dir/--output/--output-dir всегда приоритетнее производных от него.
+    root = Path(args.root).expanduser().resolve() if args.root else PROJECT_ROOT
+
     try:
         if args.reverse:
             json_path = Path(args.reverse).expanduser().resolve()
-            output_dir = resolve_project_path(args.output_dir) if args.output_dir else DEFAULT_REVERSE_DIR
+            output_dir = (
+                resolve_project_path(args.output_dir, root)
+                if args.output_dir
+                else root / "TOOLS" / "manual" / "reversed"
+            )
             reverse_json(json_path, output_dir, args.overwrite)
             return 0
 
@@ -448,12 +460,16 @@ def main() -> int:
         if args.end is not None and args.end < args.start:
             raise TranslationError("--end должен быть больше или равен --start.")
 
-        tl_dir = resolve_project_path(args.tl_dir)
+        tl_dir = (
+            resolve_project_path(args.tl_dir, root)
+            if args.tl_dir
+            else root / "RENPY_GAME" / "game" / "tl"
+        )
         if args.output:
-            output = resolve_project_path(args.output)
+            output = resolve_project_path(args.output, root)
         else:
             source_name = Path(args.file.replace("\\", "/")).stem
-            output = PROJECT_ROOT / "TOOLS" / "manual" / "json" / f"{source_name}.json"
+            output = root / "TOOLS" / "manual" / "json" / f"{source_name}.json"
 
         collect_json(
             file_argument=args.file,
