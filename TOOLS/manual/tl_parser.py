@@ -459,14 +459,19 @@ def pair_with_current_tl(
 ) -> dict[int, str]:
     """Map every bundle entry to its script-side text: the current tl `old` key.
 
-    Matching runs on translation values, because the current tl is the pre-edit
+    A bundle collected in tl order is paired by position first (validated: equal
+    lengths and every position agreeing in one common language); otherwise
+    matching runs on translation values, because the current tl is the pre-edit
     state while the bundle may carry edited originals. For each language present on
     both sides, collect the tl `old` keys whose current translation equals the
     entry's value, then intersect the candidate sets across such languages: a
     language whose translations were wholesale rewritten simply contributes nothing
     and is ignored, at least one language must still agree. An entry whose
-    `english` is itself a current tl key maps to itself (nothing to patch).
-    Ambiguous or failed matches stay unpaired and are reported.
+    original field is itself a current tl key maps to itself (nothing to patch).
+    Entries with several candidates are resolved in two passes: unique matches
+    first (repeated until stable), then leftovers take their first still-unused
+    candidate in bundle order — this covers twin entries that share translations
+    (tagged {#ver...} variants). Failed matches stay unpaired and are reported.
 
     Raises TranslationError when fewer than half of the entries can be paired —
     then the bundle and the current tl are too far apart to patch safely.
@@ -476,7 +481,23 @@ def pair_with_current_tl(
     tl_langs = {lang for tr in by_old.values() for lang in tr}
     langs = [lang for lang in bundle_languages if lang in tl_langs]
 
-    # language -> {translation value -> [old key, ...]}
+    # Phase 0i: a bundle collected from this very tl preserves its order, so the
+    # position inside the bundle is ground truth — stricter than any value
+    # matching (value matching can be vetoed by a language whose translations
+    # were rewritten but still coincide with other keys). Validated strictly:
+    # equal lengths AND every position must agree in at least one common
+    # language; a single wholesale-rewritten language does not disqualify it.
+    # Falls back to value matching whenever the order does not reproduce the tl.
+    if len(entries) == len(order):
+        for lang in langs:
+            if all(
+                isinstance(entries[i].get(lang), str)
+                and by_old[order[i]].get(lang) == entries[i].get(lang)
+                for i in range(len(order))
+            ):
+                return {i: order[i] for i in range(len(order))}
+
+    # language -> {translation value -> [old key, ...]} (list order = tl order)
     by_translation: dict[str, dict[str, list[str]]] = {lang: {} for lang in langs}
     for old in order:
         for lang in langs:
@@ -484,8 +505,11 @@ def pair_with_current_tl(
             if isinstance(translation, str):
                 by_translation[lang].setdefault(translation, []).append(old)
 
+    # Phase 0: candidate old keys per entry, in tl order (deterministic).
     pairing: dict[int, str] = {}
-    checked = matched = unmatched = ambiguous = 0
+    used: set[str] = set()
+    checked = unmatched = 0
+    candidates_of: dict[int, list[str]] = {}
     for pos, entry in enumerate(entries):
         original = entry.get(original_field)
         if not isinstance(original, str):
@@ -493,9 +517,9 @@ def pair_with_current_tl(
         checked += 1
         if original in by_old:
             pairing[pos] = original
-            matched += 1
+            used.add(original)
             continue
-        candidates: set[str] | None = None
+        candidates: list[str] | None = None
         for lang in langs:
             value = entry.get(lang)
             if not isinstance(value, str):
@@ -503,14 +527,42 @@ def pair_with_current_tl(
             hits = by_translation[lang].get(value, [])
             if not hits:
                 continue
-            candidates = set(hits) if candidates is None else (candidates & set(hits))
-        if candidates and len(candidates) == 1:
-            pairing[pos] = next(iter(candidates))
-            matched += 1
-        elif candidates:
-            ambiguous += 1
-        else:
+            hit_set = set(hits)
+            candidates = list(hits) if candidates is None else [k for k in candidates if k in hit_set]
+        if not candidates:
             unmatched += 1
+        else:
+            candidates_of[pos] = candidates
+
+    # Phase 1: entries with exactly one unused candidate take it (repeat until
+    # stable, so assignments cannot steal a key a later entry uniquely needs).
+    pending = sorted(candidates_of)
+    changed = True
+    while changed:
+        changed = False
+        for pos in pending:
+            if pos in pairing:
+                continue
+            free = [k for k in candidates_of[pos] if k not in used]
+            if len(free) == 1:
+                pairing[pos] = free[0]
+                used.add(free[0])
+                changed = True
+
+    # Phase 2: leftovers (identical translation vectors — order in the bundle
+    # decides) greedily take their first still-unused candidate. Anything with
+    # no candidate left stays ambiguous.
+    ambiguous = 0
+    for pos in pending:
+        if pos in pairing:
+            continue
+        free = [k for k in candidates_of[pos] if k not in used]
+        if free:
+            pairing[pos] = free[0]
+            used.add(free[0])
+        else:
+            ambiguous += 1
+    matched = len(pairing)
     if checked and order and matched < checked - matched:
         raise TranslationError(
             f"JSON-бандл не соответствует текущим tl: сопоставлено {matched} из {checked} записей "
@@ -690,6 +742,31 @@ def reverse_json(
     data = load_bundle(json_path)
     relative_file = PurePosixPath(data["source"]["file"])
     entries = data["entries"]
+
+    # Guard: a repeated original would be written twice as an `old` key, and
+    # Ren'Py refuses to load a language with duplicate string translations
+    # ("A translation for ... already exists"). Refuse BEFORE any file is
+    # written. Fix the bundle: drop the exact repeats or disambiguate them with
+    # {#ver1}, {#ver2}, ... tags (in the bundle AND the scripts; the tag is
+    # appended without a space).
+    first_seen: dict[str, int] = {}
+    dup_positions: list[int] = []
+    for pos, entry in enumerate(entries):
+        value = entry.get("english")
+        if not isinstance(value, str):
+            continue
+        if value in first_seen:
+            dup_positions.append(pos)
+        else:
+            first_seen[value] = pos
+    if dup_positions:
+        raise TranslationError(
+            f"В бандле записи с повторяющимися english: {len(dup_positions)} шт., "
+            f"позиции entries: {dup_positions[:40]}. "
+            "Повторный old сломает запуск Ren'Py (duplicate string translation). "
+            "Удалите точные повторы или разведите тегами {#ver1}, {#ver2}, … "
+            "(тег добавляется без пробела и в бандл, и в игровые скрипты). Файлы НЕ изменены."
+        )
 
     languages = sorted(data["source"].get("languages", []))
     if not languages:
