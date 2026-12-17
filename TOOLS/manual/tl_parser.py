@@ -97,7 +97,7 @@ def read_renpy_string(lines: list[str], line_index: int, rest: str) -> tuple[str
         extra_lines += 1
 
 
-def parse_translation_file(path: Path, language: str) -> list[dict[str, str]]:
+def parse_translation_file(path: Path, language: str) -> list[dict[str, Any]]:
     """Extract ordered old/new pairs from all translate <language> strings blocks."""
     try:
         content = path.read_text(encoding="utf-8-sig")
@@ -117,6 +117,7 @@ def parse_translation_file(path: Path, language: str) -> list[dict[str, str]]:
 
         header_indent = len(header.group("indent"))
         pending_old: str | None = None
+        pending_old_line: int | None = None
         j = i + 1
 
         while j < len(lines):
@@ -148,6 +149,7 @@ def parse_translation_file(path: Path, language: str) -> list[dict[str, str]]:
                         file=sys.stderr,
                     )
                 pending_old = value
+                pending_old_line = j + 1
             else:  # new
                 if pending_old is None:
                     print(
@@ -155,7 +157,9 @@ def parse_translation_file(path: Path, language: str) -> list[dict[str, str]]:
                         file=sys.stderr,
                     )
                 else:
-                    result.append({"english": pending_old, "translation": value})
+                    result.append(
+                        {"english": pending_old, "translation": value, "line": pending_old_line}
+                    )
                     pending_old = None
 
             j += extra_lines + 1
@@ -250,15 +254,32 @@ def collect_json(
     keyed: dict[str, dict[str, str]] = {}
     ordered_keys: dict[str, list[str]] = {}
     for language, pairs in parsed.items():
+        # Собираем все строки, на которых встречается ключ old, чтобы указать
+        # в ошибке каждое повторение, а не только первое.
+        occurrences: dict[str, list[int]] = {}
+        for pair in pairs:
+            line = pair.get("line")
+            if isinstance(line, int):
+                occurrences.setdefault(pair["english"], []).append(line)
+
+        duplicates = {key: lines for key, lines in occurrences.items() if len(lines) > 1}
+        if duplicates:
+            source = language_files.get(language)
+            location = f" в файле {source}" if source else ""
+            details = "; ".join(
+                f"{key!r} (строки: {', '.join(str(n) for n in sorted(lines))})"
+                for key, lines in sorted(duplicates.items(), key=lambda item: min(item[1]))
+            )
+            verb = "найден повторяющийся ключ old" if len(duplicates) == 1 else "найдены повторяющиеся ключи old"
+            raise TranslationError(
+                f"В {language!r}{location} {verb}: {details}. "
+                "Ren'Py требует уникальности строковых ключей; проверьте текст и теги вида {#ver1}."
+            )
+
         language_entries: dict[str, str] = {}
         language_order: list[str] = []
         for pair in pairs:
             english = pair["english"]
-            if english in language_entries:
-                raise TranslationError(
-                    f"В {language!r} найден повторяющийся ключ old: {english!r}. "
-                    "Ren'Py требует уникальности строковых ключей; проверьте текст и теги вида {#ver1}."
-                )
             language_entries[english] = pair["translation"]
             language_order.append(english)
         keyed[language] = language_entries
