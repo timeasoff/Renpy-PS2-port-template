@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Collect Ren'Py translate <language> strings blocks into one JSON file and restore them.
 
-Workflow for editing original strings: collect writes each entry's source_refs
-(positions in game/**/*.rpy outside tl/). Edit "english" values in the JSON, then
+Workflow for editing original strings: edit "english" values in the JSON, then
 run `--reverse JSON --sources` to regenerate the .rpy translation files AND patch
-the edited originals back into the scripts that use them. `--dry-run` previews both.
+the edited originals back into the scripts that use them. Positions in the scripts
+are computed at reverse time (entries are matched to the current tl `old` keys by
+their translation values, then the scripts are scanned live) — nothing positional
+is stored in the JSON. `--dry-run` previews both.
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
-import hashlib
 import json
 import re
 import sys
@@ -52,7 +53,7 @@ def resolve_game_dir(root: Path, tl_dir_arg: str | None = None) -> Path:
 
     Prefers <root>/RENPY_GAME/game; when that does not exist but an explicit
     --tl-dir does, uses its parent (tl/ normally lives inside the game dir).
-    This keeps source positions recorded even when --root points outside the
+    This keeps --reverse --sources working even when --root points outside the
     project while --tl-dir points at the real translations.
     """
     candidate = (root / "RENPY_GAME" / "game").resolve()
@@ -255,7 +256,6 @@ def collect_json(
     start: int,
     end: int | None,
     output: Path,
-    source_index: dict[str, list[dict[str, Any]]] | None = None,
 ) -> None:
     relative_file, language_files = find_language_files(tl_dir, file_argument)
     parsed: dict[str, list[dict[str, str]]] = {}
@@ -338,19 +338,6 @@ def collect_json(
                 entry[language] = keyed[language][english]
         merged.append(entry)
 
-    # Record where each original string is used in the game scripts, so that
-    # `--reverse --sources` can later replace edited originals back in place.
-    if source_index is not None:
-        for entry in merged:
-            refs = source_index.get(entry["english"])
-            if not refs:
-                continue
-            value_hash = literal_hash(entry["english"])
-            entry["source_refs"] = [
-                {"file": ref["file"], "line": ref["line"], "hash": value_hash}
-                for ref in refs
-            ]
-
     total = len(merged)
     selected = merged[start:end]
     for index, entry in enumerate(selected, start=start):
@@ -379,25 +366,6 @@ def collect_json(
 
     print(f"\nГотово: {len(selected)} из {total} блоков записано в {output}")
     print("Языки: " + ", ".join(sorted(parsed)))
-    if source_index is None:
-        print(
-            "ВНИМАНИЕ: позиции original-строк НЕ записаны (каталог игровых скриптов не найден) — "
-            "--reverse --sources не сможет заменять строки в скриптах. Пересоберите бандл после исправления путей.",
-            file=sys.stderr,
-        )
-    else:
-        with_refs = sum(1 for entry in selected if "source_refs" in entry)
-        if with_refs:
-            print(
-                f"Позиции original-строк в игровых скриптах записаны для {with_refs} из {len(selected)} записей "
-                "(используются --reverse --sources)."
-            )
-        else:
-            print(
-                "ВНИМАНИЕ: ни для одной записи не найдены позиции в игровых скриптах — "
-                "--reverse --sources не сможет заменять строки. Проверьте, что сборка шла из скриптов этого проекта.",
-                file=sys.stderr,
-            )
 
 
 def quote_renpy_string(value: str) -> str:
@@ -405,7 +373,9 @@ def quote_renpy_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-SOURCE_LITERAL_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
+SOURCE_LITERAL_RE = re.compile(
+    r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\''
+)
 
 
 def decode_rpy_literal(literal: str) -> str | None:
@@ -417,55 +387,51 @@ def decode_rpy_literal(literal: str) -> str | None:
     return value if isinstance(value, str) else None
 
 
-def literal_hash(value: str) -> str:
-    """Stable short hash of a decoded string value; used to detect stale positions."""
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()[:12]
+def read_script_normalized(path: Path) -> tuple[str, bool, bool]:
+    """Read a .rpy as UTF-8 (BOM stripped) with line endings normalized to \\n.
+
+    ALL offset math (scanning and patching) must happen in this one normalized
+    space: mixing a newline-translating read with a raw byte read shifts every
+    offset after the first CRLF line and splices text at wrong positions. The
+    file's original BOM/CRLF style is recorded here and re-applied on write.
+    """
+    raw = path.read_bytes()
+    bom = raw.startswith(b"\xef\xbb\xbf")
+    crlf = b"\r\n" in raw
+    text = raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+    return text, bom, crlf
 
 
-def scan_source_literals(game_dir: Path) -> dict[str, list[dict[str, Any]]]:
+def scan_source_literals(game_dir: Path) -> dict[str, list[tuple[str, int, int]]]:
     """Index decoded string literals in game scripts (outside tl/) by their value.
 
-    Returns {value: [{"file": relative posix path, "line": 1-based}]}. These positions
-    are stored in the bundle as source_refs so that --reverse --sources can later
-    replace edited original strings back in the scripts that use them.
+    Returns {value: [(relative posix path, start_offset, end_offset)]}, where the
+    offsets address the decoded file text (UTF-8 BOM stripped, newlines \\n).
+    Computed live at reverse time, so the positions always match the current
+    on-disk scripts.
     """
-    index: dict[str, list[dict[str, Any]]] = {}
+    index: dict[str, list[tuple[str, int, int]]] = {}
     for path in sorted(game_dir.rglob("*.rpy")):
         rel = path.relative_to(game_dir)
         if "tl" in rel.parts:
             continue
         try:
-            content = path.read_text(encoding="utf-8-sig")
+            content, _, _ = read_script_normalized(path)
         except (OSError, UnicodeDecodeError):
             continue
-        for line_no, line in enumerate(content.splitlines(), 1):
-            for match in SOURCE_LITERAL_RE.finditer(line):
-                value = decode_rpy_literal(match.group(0))
-                if value is None:
-                    continue
-                index.setdefault(value, []).append({"file": rel.as_posix(), "line": line_no})
+        for match in SOURCE_LITERAL_RE.finditer(content):
+            value = decode_rpy_literal(match.group(0))
+            if value is None:
+                continue
+            index.setdefault(value, []).append((rel.as_posix(), match.start(), match.end()))
     return index
-
-
-def _entry_has_refs(entry: dict[str, Any]) -> bool:
-    """True when the entry carries at least one structurally valid source position."""
-    refs = entry.get("source_refs")
-    if not isinstance(refs, list) or not refs:
-        return False
-    return any(
-        isinstance(ref, dict)
-        and isinstance(ref.get("file"), str)
-        and isinstance(ref.get("line"), int)
-        and isinstance(ref.get("hash"), str)
-        for ref in refs
-    )
 
 
 def read_tl_state(game_dir: Path, relative_file: PurePosixPath, languages: list[str]) -> dict[str, Any]:
     """Read the current on-disk tl files: ordered `old` keys with their translations.
 
-    The `old` keys are exactly the strings the game scripts are expected to contain,
-    so they recover the script-side text for bundles collected without source_refs.
+    The `old` keys are exactly the strings the game scripts contain, so they provide
+    the script-side text that `--reverse --sources` looks up before patching.
     """
     order: list[str] = []
     by_old: dict[str, dict[str, str]] = {}
@@ -491,19 +457,32 @@ def pair_with_current_tl(
     tl_state: dict[str, Any],
     bundle_languages: list[str],
 ) -> dict[int, str]:
-    """Recover the script-side text for entries whose stored positions are unusable.
+    """Map every bundle entry to its script-side text: the current tl `old` key.
 
-    An entry is paired with a current tl `old` key when its translation values match
-    (the "edit original" workflow never touches translations). Paired entries map to
-    the current `old` key; entries whose `original` already equals a current key map
-    to themselves (nothing to patch). Ambiguous or failed matches stay unpaired.
-    Raises TranslationError when the bundle is too far out of sync with the current
-    tl for pairing to be trustworthy.
+    Matching runs on translation values, because the current tl is the pre-edit
+    state while the bundle may carry edited originals. For each language present on
+    both sides, collect the tl `old` keys whose current translation equals the
+    entry's value, then intersect the candidate sets across such languages: a
+    language whose translations were wholesale rewritten simply contributes nothing
+    and is ignored, at least one language must still agree. An entry whose
+    `english` is itself a current tl key maps to itself (nothing to patch).
+    Ambiguous or failed matches stay unpaired and are reported.
+
+    Raises TranslationError when fewer than half of the entries can be paired —
+    then the bundle and the current tl are too far apart to patch safely.
     """
     order: list[str] = tl_state["order"]
     by_old: dict[str, dict[str, str]] = tl_state["by_old"]
     tl_langs = {lang for tr in by_old.values() for lang in tr}
-    usable = [lang for lang in bundle_languages if lang in tl_langs]
+    langs = [lang for lang in bundle_languages if lang in tl_langs]
+
+    # language -> {translation value -> [old key, ...]}
+    by_translation: dict[str, dict[str, list[str]]] = {lang: {} for lang in langs}
+    for old in order:
+        for lang in langs:
+            translation = by_old[old].get(lang)
+            if isinstance(translation, str):
+                by_translation[lang].setdefault(translation, []).append(old)
 
     pairing: dict[int, str] = {}
     checked = matched = unmatched = ambiguous = 0
@@ -511,40 +490,33 @@ def pair_with_current_tl(
         original = entry.get(original_field)
         if not isinstance(original, str):
             continue
-        is_refless = not _entry_has_refs(entry)
-        if is_refless:
-            checked += 1
-        values = {lang: entry[lang] for lang in usable if isinstance(entry.get(lang), str)}
-        if not values:
-            if is_refless:
-                unmatched += 1
-            continue
-        candidates: list[str] = []
-        for old in order:
-            tr = by_old[old]
-            common = [lang for lang in values if lang in tr]
-            if common and all(tr[lang] == values[lang] for lang in common):
-                candidates.append(old)
-        if original in candidates:
+        checked += 1
+        if original in by_old:
             pairing[pos] = original
-            if is_refless:
-                matched += 1
-        elif len(candidates) == 1:
-            pairing[pos] = candidates[0]
-            if is_refless:
-                matched += 1
-        elif not candidates:
-            if is_refless:
-                unmatched += 1
+            matched += 1
+            continue
+        candidates: set[str] | None = None
+        for lang in langs:
+            value = entry.get(lang)
+            if not isinstance(value, str):
+                continue
+            hits = by_translation[lang].get(value, [])
+            if not hits:
+                continue
+            candidates = set(hits) if candidates is None else (candidates & set(hits))
+        if candidates and len(candidates) == 1:
+            pairing[pos] = next(iter(candidates))
+            matched += 1
+        elif candidates:
+            ambiguous += 1
         else:
-            if is_refless:
-                ambiguous += 1
+            unmatched += 1
     if checked and order and matched < checked - matched:
         raise TranslationError(
-            f"JSON-бандл не соответствует текущим tl: сопоставлено {matched} из {checked} записей без "
-            f"зафиксированных позиций (не сопоставлено {unmatched}, неоднозначно {ambiguous}). "
-            "Возможно, бандл устарел. Пересоберите его командой сборки: "
-            "py ./TOOLS/manual/tl_parser.py --file strings.rpy"
+            f"JSON-бандл не соответствует текущим tl: сопоставлено {matched} из {checked} записей "
+            f"(не сопоставлено {unmatched}, неоднозначно {ambiguous}). "
+            "Возможно, бандл устарел или текущие tl пересобраны не из него. "
+            "Пересоберите текущий tl из этого бандла без --sources, затем повторите."
         )
     return pairing
 
@@ -556,182 +528,99 @@ def apply_source_replacements(
     dry_run: bool,
     pairing: dict[int, str] | None = None,
 ) -> None:
-    """Replace edited original values in game scripts.
+    """Replace edited `original` values in the game scripts — positions computed live.
 
-    Pass 1 applies the positions recorded by collect (hash-guarded: a position is
-    rewritten only when the literal there still decodes to the collected value).
-    Entries whose recorded positions are missing or went stale fall back to
-    `pairing` — the script-side text recovered from the current tl `old` keys —
-    and are patched at every current occurrence of that text. All edits are
-    planned against the on-disk state first and deduplicated; files are written
-    only at the end.
+    `pairing` maps each entry to its script-side text (the current tl `old` key).
+    The scripts are scanned in this same run; every occurrence of that text is
+    rewritten to the entry's `english`. Nothing positional is stored between
+    collect and reverse, so the bundle and the scripts can never go stale.
+    Edits are planned against the in-memory file contents (line endings
+    normalized to \n) and applied only at the end; the file's original BOM/CRLF
+    style is restored on write. `dry_run` prints the same report without writing.
     """
     pairing = pairing if pairing is not None else {}
-    live_index = scan_source_literals(game_dir)
+    index = scan_source_literals(game_dir)
 
-    files: dict[str, list[str]] = {}
+    files: dict[str, str] = {}      # rel -> decoded text (BOM stripped, newlines \n)
     bom: dict[str, bool] = {}
-    missing: set[str] = set()
+    crlf: dict[str, bool] = {}
 
-    def ensure(rel: str) -> bool:
+    def text_of(rel: str) -> str:
         if rel in files:
-            return True
-        if rel in missing:
-            return False
+            return files[rel]
         path = game_dir / rel
         if not path.is_file():
-            print(f"Предупреждение: файл не найден: {path} — позиции пропущены.", file=sys.stderr)
-            missing.add(rel)
-            return False
-        try:
-            raw = path.read_bytes()
-        except OSError as exc:
-            raise TranslationError(f"Не удалось прочитать файл {path}: {exc}") from exc
-        bom[rel] = raw.startswith(b"\xef\xbb\xbf")
-        files[rel] = raw.decode("utf-8-sig").splitlines(keepends=True)
-        return True
+            raise TranslationError(f"Файл не найден: {path}")
+        files[rel], bom[rel], crlf[rel] = read_script_normalized(path)
+        return files[rel]
 
-    # rel -> line -> [(entry_pos, expected_hash, new_literal)]
-    plan_refs: dict[str, dict[int, list[tuple[int, str, str]]]] = {}
-    refless: list[int] = []
-    failed_ref_entries: set[int] = set()
+    # rel -> [(start, end, replacement, old_value)]
+    edits: dict[str, list[tuple[int, int, str, str]]] = {}
+    replaced_entries = 0
+    no_op = not_found = unmatched = 0
     for pos, entry in enumerate(entries):
         original = entry.get(original_field)
-        if not isinstance(original, str):
-            continue
-        refs = entry.get("source_refs")
-        valid = (
-            [
-                (ref["file"], ref["line"], ref["hash"])
-                for ref in refs
-                if isinstance(ref, dict)
-                and isinstance(ref.get("file"), str)
-                and isinstance(ref.get("line"), int)
-                and isinstance(ref.get("hash"), str)
-            ]
-            if isinstance(refs, list)
-            else []
-        )
-        if not valid:
-            refless.append(pos)
-            continue
-        new_literal = quote_renpy_string(original)
-        for rel, line_no, value_hash in valid:
-            if ensure(rel):
-                plan_refs.setdefault(rel, {}).setdefault(line_no, []).append((pos, value_hash, new_literal))
-            else:
-                failed_ref_entries.add(pos)
-
-    replaced = 0
-    stale = 0
-
-    def resolve_plan(
-        plan: dict[str, dict[int, list[tuple[int, str, str]]]],
-        failed: set[int],
-    ) -> None:
-        """Match planned (line, hash) positions against the in-memory files."""
-        nonlocal replaced, stale
-        for rel in sorted(plan):
-            lines = files[rel]
-            for line_no, expects in sorted(plan[rel].items()):
-                if line_no > len(lines):
-                    print(f"Предупреждение: {rel}:{line_no}: строка вне файла — пропуск.", file=sys.stderr)
-                    stale += len(expects)
-                    failed.update(pos for pos, _, _ in expects)
-                    continue
-                idx = line_no - 1
-                line = lines[idx]
-                spans = [(m.start(), m.end()) for m in SOURCE_LITERAL_RE.finditer(line)]
-                queue = list(expects)
-                line_edits: list[tuple[int, int, str]] = []
-                for start, end in spans:
-                    if not queue:
-                        break
-                    value = decode_rpy_literal(line[start:end])
-                    if value is None or literal_hash(value) != queue[0][1]:
-                        continue
-                    entry_pos, _, replacement = queue.pop(0)
-                    if line[start:end] != replacement:
-                        line_edits.append((start, end, replacement))
-                        replaced += 1
-                if queue:
-                    print(
-                        f"Предупреждение: {rel}:{line_no}: не совпало ожидаемых значений: {len(queue)} "
-                        "(файл изменён с момента сборки?) — пропуск.",
-                        file=sys.stderr,
-                    )
-                    stale += len(queue)
-                    failed.update(pos for pos, _, _ in queue)
-                if line_edits:
-                    edits.setdefault(rel, {}).setdefault(idx, []).extend(line_edits)
-
-    # rel -> line -> [(start, end, replacement)]
-    edits: dict[str, dict[int, list[tuple[int, int, str]]]] = {}
-    resolve_plan(plan_refs, failed_ref_entries)
-        # Pass 2: entries without usable recorded positions, recovered via current tl.
-    recovered = no_op = not_in_scripts = unmatched = 0
-    plan_fb: dict[str, dict[int, list[tuple[int, str, str]]]] = {}
-    fb_failed: set[int] = set()
-    for pos in refless + sorted(failed_ref_entries):
-        original = entries[pos].get(original_field)
         if not isinstance(original, str):
             continue
         old_value = pairing.get(pos)
         if old_value is None:
             unmatched += 1
             continue
-        positions = live_index.get(old_value)
+        positions = index.get(old_value)
         if not positions:
-            not_in_scripts += 1
+            not_found += 1
             continue
         if old_value == original:
             no_op += 1
             continue
         new_literal = quote_renpy_string(original)
-        value_hash = literal_hash(old_value)
-        planned = False
-        for ref in positions:
-            if ensure(ref["file"]):
-                plan_fb.setdefault(ref["file"], {}).setdefault(ref["line"], []).append(
-                    (pos, value_hash, new_literal)
-                )
-                planned = True
-        if planned:
-            recovered += 1
-        else:
-            not_in_scripts += 1
-    resolve_plan(plan_fb, fb_failed)
-    unmatched += len(fb_failed)
+        for rel, start, end in positions:
+            text_of(rel)
+            edits.setdefault(rel, []).append((start, end, new_literal, old_value))
+        replaced_entries += 1
 
-    # Deduplicate identical spans (pass 1 wins on conflicts), apply, then write.
+    # Deduplicate identical spans (first entry wins on conflicts), apply, write.
     files_touched: set[str] = set()
+    replaced_spans = 0
     for rel in sorted(edits):
-        lines = files[rel]
-        for idx in sorted(edits[rel]):
-            seen: dict[int, str] = {}
-            ordered: list[tuple[int, int, str]] = []
-            for start, end, repl in edits[rel][idx]:
-                if start in seen:
-                    if seen[start] != repl:
-                        print(
-                            f"Предупреждение: {rel}:{idx + 1}: конфликтующие замены в одной позиции — "
-                            "оставлена первая.",
-                            file=sys.stderr,
-                        )
-                    continue
-                seen[start] = repl
-                ordered.append((start, end, repl))
-            new_line = lines[idx]
-            for start, end, repl in sorted(ordered, reverse=True):
-                new_line = new_line[:start] + repl + new_line[end:]
-            if new_line != lines[idx]:
-                lines[idx] = new_line
-                files_touched.add(rel)
+        text = text_of(rel)
+        seen: dict[int, str] = {}
+        ordered: list[tuple[int, int, str, str]] = []
+        for start, end, repl, old_value in sorted(edits[rel], key=lambda x: (x[0], x[1])):
+            if start in seen:
+                if seen[start] != repl:
+                    print(
+                        f"Предупреждение: {rel}: конфликтующие замены в одной позиции — оставлена первая.",
+                        file=sys.stderr,
+                    )
+                continue
+            seen[start] = repl
+            ordered.append((start, end, repl, old_value))
+        # Pre-write invariant: the bytes at each span must decode back to the
+        # value the position was computed for. Catches any read-space mismatch
+        # (BOM/newline normalization) BEFORE a single file is written.
+        for start, end, repl, old_value in ordered:
+            if decode_rpy_literal(text[start:end]) != old_value:
+                raise TranslationError(
+                    f"Несогласованные позиции в {rel} @ {start}: текст по смещению не декодируется "
+                    "в ожидаемое значение (расхождение пробелов/кодировки между сканом и правкой). "
+                    "Файлы НЕ изменены."
+                )
+        new_text = text
+        for start, end, repl, old_value in sorted(ordered, key=lambda x: x[0], reverse=True):
+            new_text = new_text[:start] + repl + new_text[end:]
+        if new_text != text:
+            files[rel] = new_text
+            files_touched.add(rel)
+            replaced_spans += len(ordered)
 
     if not dry_run:
         for rel in sorted(files_touched):
             path = game_dir / rel
-            out = "".join(files[rel]).encode("utf-8")
+            text = files[rel]
+            if crlf.get(rel):
+                text = text.replace("\n", "\r\n")
+            out = text.encode("utf-8")
             if bom.get(rel):
                 out = b"\xef\xbb\xbf" + out
             try:
@@ -739,15 +628,15 @@ def apply_source_replacements(
             except OSError as exc:
                 raise TranslationError(f"Не удалось записать файл {path}: {exc}") from exc
 
-    print(f"\nИгровые скрипты: заменено {replaced} вхождений в {len(files_touched)} файлах; пропущено {stale}.")
-    if refless or failed_ref_entries:
-        print(
-            f"Записи без пригодных позиций ({len(refless)} без позиций в бандле, "
-            f"{len(failed_ref_entries)} с устаревшими позициями): "
-            f"восстановлено через текущие tl — {recovered}; уже совпадают со скриптами — {no_op}; "
-            f"текст не найден в скриптах (вручную) — {not_in_scripts}; "
-            f"не сопоставлено (вручную или пересборка бандла) — {unmatched}."
-        )
+    print(
+        f"\nИгровые скрипты: заменено {replaced_spans} вхождений в {len(files_touched)} файлах "
+        f"(записей бандла к замене: {replaced_entries})."
+    )
+    print(
+        f"Записи бандла: уже совпадают со скриптами — {no_op}; "
+        f"текст не найден в скриптах — {not_found}; "
+        f"не сопоставлено с текущими tl — {unmatched}."
+    )
     if dry_run:
         print("[dry-run] файлы не изменены.")
 
@@ -795,7 +684,8 @@ def reverse_json(
     """Restore language-specific Ren'Py .rpy files from a v1 bundle.
 
     With sources=True, also replace edited original strings back in the game
-    scripts (game/**/*.rpy outside tl/) at the positions recorded during collect.
+    scripts (game/**/*.rpy outside tl/): entries are paired to the current tl
+    `old` keys, the scripts are scanned live and patched — no stored positions.
     """
     data = load_bundle(json_path)
     relative_file = PurePosixPath(data["source"]["file"])
@@ -954,17 +844,6 @@ def main() -> int:
             source_name = Path(args.file.replace("\\", "/")).stem
             output = root / "TOOLS" / "manual" / "json" / f"{source_name}.json"
 
-        # Index literals in the game scripts so positions can be stored in the bundle
-        # and later used by `--reverse --sources` to patch edited originals in place.
-        source_index = scan_source_literals(game_dir) if game_dir.is_dir() else None
-        if source_index is None:
-            print(
-                f"ВНИМАНИЕ: позиции original-строк НЕ записаны — каталог игровых скриптов не найден: {game_dir}. "
-                "Укажите корень проекта через --root или папку переводов через --tl-dir; "
-                "без позиций --reverse --sources не сможет заменять строки в скриптах.",
-                file=sys.stderr,
-            )
-
         collect_json(
             file_argument=args.file,
             tl_dir=tl_dir,
@@ -972,7 +851,6 @@ def main() -> int:
             start=args.start,
             end=args.end,
             output=output,
-            source_index=source_index,
         )
         return 0
 
