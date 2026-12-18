@@ -470,7 +470,7 @@ audio_converter scan           # сверка сценария с [voice N] по
 # не «на всякий случай» (run -> правь класс ошибок -> повтори pipeline --run):
 #   check_renpy_syntax / check_typography --lang {ru|en|ja} / check_placeholders / check_assets
 #   check_voice_transcriptions / omission_precheck --chapter <N>_<M>
-#   check_tl_pair_integrity / check_language_bucket / check_old_sync / check_untranslated_filtered
+#   check_tl_pair_integrity [--fix|--apply] / check_language_bucket / check_old_sync / check_untranslated_filtered
 #   check_duplicate_translations / check_ellipsis_consistency / check_punctuation_tail / check_thought_pairing
 #   fix_en_ellipsis / check_thought_format / fix_wrapper_quotes / fix_leaked_voice_markers [--apply]
 #   fix_new_edge_spaces [--apply]
@@ -501,7 +501,7 @@ audio_converter scan           # сверка сценария с [voice N] по
 | Типографика EN (`...` → `…`) и формат мыслей | `fix_en_ellipsis`, `check_thought_format` |
 | Дубли старых переводов old/new | `check_duplicate_translations` |
 | Кавычки-обрамления и сломанные знаки | `fix_wrapper_quotes` |
-| Структура tl-пар и покрытие JA/RU | `check_tl_pair_integrity` |
+| Структура tl-пар, покрытие JA/RU; дубли old [--fix/--apply] | `check_tl_pair_integrity` |
 | Язык бакета, синхрон old, непереведённые строки | `check_language_bucket`, `check_old_sync`, `check_untranslated_filtered` |
 | Многоточие, конечный знак, скобки мыслей | `check_ellipsis_consistency`, `check_punctuation_tail`, `check_thought_pairing` |
 | Вкрапления voice и пробелы в new | `fix_leaked_voice_markers`, `fix_new_edge_spaces` |
