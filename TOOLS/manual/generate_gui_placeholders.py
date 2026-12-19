@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Создать минимальный нейтральный GUI-набор, чтобы шаблон запускался без чужого арта.
 
-Ручной инструмент (НЕ часть агентского workflow). По умолчанию существующие
+При подготовке контейнера и ручном запуске существующие
 файлы НЕ перезаписываются; `--force` перезаписывает только перечисленные ниже.
 Для другой игры замените сгенерированные файлы своей темой.
 """
 import argparse
 from pathlib import Path
 
-from PIL import Image
+from math import sin
+from random import Random
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = ROOT / "RENPY_GAME" / "game" / "gui"
@@ -23,8 +25,8 @@ FILES = {
     "skip.png": ((300, 80), (30, 30, 32, 240)),
     "vl.png": ((1280, 180), (20, 20, 22, 220)),
     "project_specific/window_icon.png": ((64, 64), (60, 60, 64, 255)),
-    "project_specific/game_menu.webp": ((1280, 720), (18, 18, 20, 255)),
-    "project_specific/main_menu.webp": ((1280, 720), (12, 12, 14, 255)),
+    "project_specific/game_menu.webp": ((1920, 1080), (248, 249, 250, 255)),
+    "project_specific/main_menu.webp": ((1920, 1080), (248, 249, 250, 255)),
     "bar/top.png": ((64, 6), (60, 60, 64, 255)),
     "bar/bottom.png": ((64, 6), (60, 60, 64, 255)),
     "bar/left.png": ((6, 64), (60, 60, 64, 255)),
@@ -93,6 +95,51 @@ for _name in ("arrow", "bar", "down", "up", "hud_icon"):
         (64, 64), (70, 70, 76, 255))
 
 
+def landscape():
+    """Deterministic sunrise, using only Pillow primitives."""
+    sky = Image.new("RGB", (1920, 1080))
+    draw = ImageDraw.Draw(sky)
+    rng = Random(42)
+    for y in range(1080):
+        t = min(y / 650, 1)
+        draw.line((0, y, 1920, y), tuple(round(a + (b-a)*t)
+                  for a, b in zip((148, 201, 226), (255, 231, 199))))
+    draw.ellipse((1180, 255, 1490, 565), fill="#fff9df")
+    for i, color in enumerate(("#c6d5d9", "#a0c0cb", "#719eb3", "#497a94", "#27536e")):
+        ridge = []
+        noise = 0
+        for x in range(1920):
+            noise = .95 * noise + rng.uniform(-2, 2)
+            y = 555 + 111*i + 85*sin(x/245+i*2) + 32*sin(x/93+i) + 9*sin(x/23) + noise
+            ridge.append((x, round(y)))
+        draw.polygon(ridge + [(1920,1080),(0,1080)], fill=color)
+    for x, y, s in [(935,300,22),(997,265,14),(1050,279,10),(875,340,12),(970,347,8)]:
+        draw.line([(x-s,y-s//3),(x,y),(x+s,y-s//2)], fill="#446782", width=3)
+    return sky
+
+
+def render(rel, size, color):
+    name = rel.removeprefix("phone/")
+    if name in ("project_specific/main_menu.webp", "project_specific/game_menu.webp"):
+        return landscape()
+    if name == "overlay/main_menu.png":
+        return Image.new("RGBA", (280, 1080), (255, 254, 250, 239))
+    if name in ("overlay/game_menu.png", "overlay/game_menu_.png"):
+        return Image.new("RGBA", (1920, 1080), (255, 254, 250, 236))
+    if name.startswith("button/") and "foreground" in name:
+        img = Image.new("RGBA", (32, 32))
+        if "selected" in name or "hover" in name:
+            ImageDraw.Draw(img).rectangle((1, 2, 6, 30), fill="#df761d")
+        return img
+    if name.startswith(("bar/", "slider/", "scrollbar/")):
+        color = "#3874a3" if "thumb" in name or "left" in name else "#bedced"
+    elif name.startswith("button/"):
+        color = "#d5ecfa" if "hover" in name else (255, 255, 255, 0)
+    elif name != "overlay/confirm.png" and not name.startswith("project_specific/"):
+        color = (250, 250, 248, 245)
+    return Image.new("RGBA", size, color)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="каталог gui")
@@ -106,7 +153,7 @@ def main() -> int:
             skipped += 1
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        Image.new("RGBA", size, color).save(target)
+        render(rel, size, color).save(target)
         created += 1
     print("gui placeholders: created=%d skipped=%d dir=%s" % (created, skipped, args.out))
     return 0

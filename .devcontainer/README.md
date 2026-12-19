@@ -9,13 +9,22 @@
 
 ```sh
 python TOOLS/task_board.py status
-python TOOLS/renpy_gui_smoke.py compile
+python TOOLS/template_ready.py
 ```
 
-Для текущей конфигурации нужны файлы `~/.gitconfig` и
-`~/.config/opencode/container-opencode.json` на хосте. Перед созданием
-контейнера задайте `OPENCODE_SERVER_PASSWORD` и, если используется шлюз,
-`LLM_GATEWAY_API_KEY`. VS Code перенаправляет порт OpenCode 4097 при подключении.
+При создании контейнера `postCreateCommand` автоматически выполняет эту проверку
+готовности. Она проверяет инструменты, добавляет отсутствующие ресурсы GUI,
+компилирует игру и сохраняет снимок в `.tmp/renpy_gui/screenshot.png`.
+Уже существующая тема сохраняется. При ошибке запуска смотрите
+`.tmp/renpy_gui/run.log` и `RENPY_GAME/traceback.txt`.
+
+Для запуска игры файлы хоста `~/.gitconfig` и
+`~/.config/opencode/container-opencode.json` не требуются. Если нужен сервер
+OpenCode, перед созданием контейнера задайте `OPENCODE_SERVER_PASSWORD`
+и при использовании шлюза `LLM_GATEWAY_API_KEY`. VS Code перенаправляет
+порт 4097 при подключении. Для своей конфигурации добавьте в массив
+`mounts` локальную привязку файла к `/root/.config/opencode/opencode.json`
+с параметрами `type=bind,readonly`.
 
 Python 3.14, Ren'Py SDK, ffmpeg, cwebp, ripgrep, xvfb,
 soundfile/Pillow и OpenCode. `renpy` — headless-обёртка (xvfb + dummy audio).

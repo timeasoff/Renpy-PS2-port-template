@@ -17,10 +17,8 @@
   "runArgs": ["--restart=unless-stopped", "--add-host=host.docker.internal:host-gateway"],
   "forwardPorts": [4097],
   "mounts": [
-    "source=${localEnv:HOME}${localEnv:USERPROFILE}/.gitconfig,target=/root/.gitconfig,type=bind,readonly",
-    "source=novel-draft-opencode-data,target=/root/.local/share/opencode,type=volume",
-    "source=${localEnv:HOME}${localEnv:USERPROFILE}/.config/opencode/container-opencode.json,target=/root/.config/opencode/opencode.json,type=bind,readonly"
+    "source=novel-draft-opencode-data,target=/root/.local/share/opencode,type=volume"
   ],
-  "postCreateCommand": "mkdir -p /workspace/.tmp && python --version && python -c \"import soundfile; print('soundfile', soundfile.__version__)\" && opencode --version && git --version && ffmpeg -version | head -n 1 && cwebp -version && rg --version | head -n 1 && renpy --version",
+  "postCreateCommand": "python TOOLS/template_ready.py",
   "remoteUser": "root"
 }

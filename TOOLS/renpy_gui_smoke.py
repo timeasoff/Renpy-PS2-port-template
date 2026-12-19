@@ -15,7 +15,7 @@ renpy_gui_smoke.py — проверка игры через Ren'Py SDK: запу
              перекомпиляцию перед обычным запуском (команда остаётся `run`),
              поэтому на чистом скрипте игра уходит в меню и ждёт ввод.
   shot       Запуск игры на Xvfb-дисплее + снятие кадра через ffmpeg x11grab
-             -> PNG. Снимает то, что реально отрисовалось (меню / экран ошибки).
+             -> PNG. Ошибки Ren'Py и пустой кадр завершают проверку с кодом 1.
 
 Окружение, которое выставляет инструмент (и headless-обёртка `renpy`):
   SDL_AUDIODRIVER=dummy, SDL_VIDEODRIVER=dummy — команде `compile` дисплей не нужен.
@@ -199,6 +199,16 @@ def frame_stats(path):
 
 
 def cmd_shot(game, out, wait, size):
+    game = os.path.abspath(game)
+    def diagnostics():
+        result = {}
+        for name in ("traceback.txt", "errors.txt"):
+            path = os.path.join(os.path.dirname(game), name)
+            if os.path.isfile(path):
+                result[name] = os.stat(path).st_mtime_ns
+        return result
+
+    before = diagnostics()
     w, h = (int(x) for x in size.lower().split("x"))
     os.makedirs(SHOT_DIR, exist_ok=True)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
@@ -219,13 +229,12 @@ def cmd_shot(game, out, wait, size):
                 break
             time.sleep(0.1)
 
-        # Намеренно без RENPY_SIMPLE_EXCEPTIONS: снимаем то, что реально
-        # отрисовалось (меню или экран ошибки), а не получаем через секунду выход.
         env = sdk_env({"DISPLAY": f":{disp}"})
-        env.pop("RENPY_SIMPLE_EXCEPTIONS", None)
+        env["RENPY_SIMPLE_EXCEPTIONS"] = "1"
         env.pop("SDL_VIDEODRIVER", None)
 
         logf = open(run_log, "ab")
+        start_offset = logf.tell()
         game_p = subprocess.Popen(
             [RENPY_SH, os.path.dirname(game)],
             env=env,
@@ -234,17 +243,25 @@ def cmd_shot(game, out, wait, size):
             stderr=logf,
         )
 
-        time.sleep(wait)
+        try:
+            rc = game_p.wait(timeout=wait)
+        except subprocess.TimeoutExpired:
+            pass
+        else:
+            print(f"[shot] Game exited before capture (rc={rc}). See {run_log}")
+            return 1
 
         ff = subprocess.run(
             [
                 FFMPEG, "-y", "-loglevel", "error",
-                "-f", "x11grab", "-video_size", f"{w}x{h}",
-                "-i", f":{disp}", "-frames:v", "1", out,
+                "-f", "x11grab", "-draw_mouse", "0", "-video_size", f"{w}x{h}",
+                "-i", f":{disp}", "-frames:v", "1", "-threads", "1", out,
             ],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
+            timeout=30,
         )
+        capture_rc = game_p.poll()
     finally:
         if logf is not None:
             logf.close()
@@ -262,21 +279,30 @@ def cmd_shot(game, out, wait, size):
             try:
                 if p.poll() is None:
                     p.kill()
+                p.wait(timeout=5)
             except Exception:  # noqa: BLE001
                 pass
 
     size_bytes = os.path.getsize(out) if os.path.exists(out) else 0
     dims, extrema = frame_stats(out) if size_bytes else (None, None)
     print(
-        f"[shot] display=:{disp} game_rc={game_p.poll() if game_p else None} "
+        f"[shot] display=:{disp} running={capture_rc is None} "
         f"ffmpeg_rc={ff.returncode} png={out} bytes={size_bytes} dims={dims} extrema={extrema}"
     )
     if ff.returncode != 0:
         print(ff.stdout.decode("utf-8", "replace")[:500])
-    if not size_bytes:
+        return 1
+    with open(run_log, "rb") as log:
+        log.seek(start_offset)
+        output = log.read()
+    if diagnostics() != before or b"Full traceback:" in output or b"Traceback (most recent call last)" in output:
+        print(f"[shot] Ren'Py error. See {run_log}")
+        return 1
+    if capture_rc is not None or not size_bytes or dims != (w, h):
         return 1
     if isinstance(extrema, tuple) and extrema[1] < 5:
         print("[shot] ВНИМАНИЕ: кадр почти чёрный — игра, возможно, не отрисовалась.")
+        return 1
     return 0
 
 

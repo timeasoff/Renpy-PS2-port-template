@@ -38,8 +38,12 @@ TRANSLATION/             словари и правила перевода
 4. Портировать по частям по `AGENTS.md` и скиллам `.agents/skills/`.
 5. Прогнать `python TOOLS/check_project.py`, compile через Ren'Py SDK, написать отчёт.
 
-Если GUI-файлов нет: `python TOOLS/manual/generate_gui_placeholders.py` создаст
-нейтральные заглушки.
+После клонирования откройте корень проекта через **Dev Containers: Reopen in Container**
+в VS Code. При первом создании [окружения](.devcontainer/README.md) автоматически
+выполняется `python TOOLS/template_ready.py`. Этой же командой из `/workspace`
+можно повторно проверить зависимости, добавить недостающие ресурсы интерфейса,
+скомпилировать игру и снять экран запуска. Снимок сохраняется в
+`.tmp/renpy_gui/screenshot.png`.
 
 ## Важно
 

@@ -89,5 +89,5 @@ RUN git --version \
     && renpy --version \
     && opencode --version
 
-# Keep the container alive and run the OpenCode server on port 4097.
-CMD ["sh", "-c", "mkdir -p /workspace/.tmp && opencode serve --hostname 0.0.0.0 --port 4097 > /workspace/.tmp/oc-serve.log 2>&1 & exec sleep infinity"]
+# The port is optional. Never start an unauthenticated network service.
+CMD ["sh", "-c", "mkdir -p /workspace/.tmp; if [ -n \"$OPENCODE_SERVER_PASSWORD\" ]; then opencode serve --hostname 0.0.0.0 --port 4097 > /workspace/.tmp/oc-serve.log 2>&1 & fi; exec sleep infinity"]
