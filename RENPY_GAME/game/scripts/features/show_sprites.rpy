@@ -665,6 +665,13 @@ init -1 python:
                             resizes.append((ns_, otag, ntag, nimg, om))
                         elif oimg != nimg:
                             emotions.append((ns_, otag, ntag, nimg))
+                        elif otag != ntag:
+                            # При переходе от одной копии к нескольким (и обратно)
+                            # меняется тег даже у неподвижного спрайта в том же слоте.
+                            z, xa, ya, xo = _geom_for(nimg, mode, ns_)
+                            renpy.hide(otag)
+                            renpy.show(nimg, at_list=[chara_at(z, xa, ya, xo)],
+                                       tag=ntag, zorder=slots[os_][3])
                         break
 
             rem_old = [olds[i] for i in range(len(olds)) if i not in used_old]

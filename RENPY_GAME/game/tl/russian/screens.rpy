@@ -11,12 +11,6 @@ translate russian strings:
     old "This is a non-commercial project made by fans for fans. All rights to the original work, its characters, setting, and names belong to their respective owners."
     new "Этот некоммерческий проект создан поклонниками для поклонников. Все права на оригинальное произведение, его персонажей, мир и названия принадлежат соответствующим правообладателям."
 
-    old "Hey, see that tower behind me?"
-    new "Слушай, видишь башню у меня за спиной?"
-
-    old "Race you there!"
-    new "Давай наперегонки до неё!"
-
     old "Back"
     new "Назад"
 
