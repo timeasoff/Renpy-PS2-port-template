@@ -33,6 +33,7 @@ screen preferences():
                     textbutton _("Transitions") action InvertSelected(Preference("transitions", "toggle"))
 
                 vbox:
+                    style_prefix "radio"
                     label _("Language")
                     textbutton "English" action [
                         Language(None),
