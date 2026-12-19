@@ -29,7 +29,13 @@ init python:
 
 # --- Пример алиаса BGM, используемого options.rpy (config.main_menu_music) ---
 # Замените на реальный трек своей игры по справочнику/профилю.
-define audio.t2 = "audio/bgm/t2.ogg"
+# define audio.t2 = "audio/bgm/t2.ogg"
+
+# Дверные звуки хелпера open_door (scripts/features/helpers.rpy).
+# Имена зафиксированы в самом хелпере; файлы .ogg поставляются медиа-архивом,
+# до их установки хелпер проигрывает звук только если файл loadable.
+define audio.open_door = "audio/sfx/open_door.ogg"
+define audio.close_door = "audio/sfx/close_door.ogg"
 
 # --- Примеры (раскомментируйте после доказательства соответствия) ---
 # image bg forest  = "bg/forest.webp"

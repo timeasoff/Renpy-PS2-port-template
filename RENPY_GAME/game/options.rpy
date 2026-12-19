@@ -10,14 +10,10 @@ define gui.cjk_font = "fonts/NotoSansCJK-Regular.ttc"
 # ПРИМЕНЕНИЕ ШРИФТА КО ВСЕМ ЭЛЕМЕНТАМ GUI
 # ============================================
 
-# Основные текстовые элементы
-define gui.text_font = "fonts/NotoSansCJK-Regular.ttc"
-define gui.name_text_font = "fonts/NotoSansCJK-Regular.ttc"
-define gui.interface_text_font = "fonts/NotoSansCJK-Regular.ttc"
-
-# Кнопки и интерактивные элементы
-define gui.button_text_font = "fonts/NotoSansCJK-Regular.ttc"
-define gui.choice_button_text_font = "fonts/NotoSansCJK-Regular.ttc"
+# Основные текстовые элементы и кнопки: gui.text_font, gui.name_text_font,
+# gui.interface_text_font, gui.button_text_font, gui.choice_button_text_font
+# задаются один раз в gui.rpy (там же стоит NotoSansCJK) — дублировать
+# define здесь нельзя: линт пишет "already defined".
 
 # Лейблы и поля ввода
 define gui.label_text_font = "fonts/NotoSansCJK-Regular.ttc"
@@ -197,7 +193,10 @@ define config.has_sound = True
 define config.has_music = True
 define config.has_voice = True
 
-define config.main_menu_music = audio.t2
+# Музыка главного меню: раскомментируйте, когда файл трека
+# (audio/bgm/t2.ogg) поставлен медиа-архивом и алиас audio.t2
+# объявлен в definitions.rpy. Без файла игры трек не будет.
+# define config.main_menu_music = audio.t2
 
 # ============================================
 # ПЕРЕХОДЫ

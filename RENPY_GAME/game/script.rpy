@@ -1,16 +1,20 @@
 label intro:
-    $ renpy.movie_cutscene("video/intro.webm")
+    # Файл видео поставляется медиа-архивом: пока его нет, клип не запускается.
+    if renpy.loadable("video/intro.webm"):
+        $ renpy.movie_cutscene("video/intro.webm")
     return
 
 label splashscreen:
     scene black
     pause (0.5)
-    scene disclaimer with fade
-    pause(2)
+    # Заставка-дисклеймер в чистом шаблоне отсутствует. Чтобы её показывать,
+    # зарегистрируйте image-объявление в definitions.rpy и верните сцену:
+    #   scene disclaimer with fade
+    #   pause(2)
     scene black with fade
     pause(1)
     call intro from _call_intro
-    return       
+    return
 
 
 label start:

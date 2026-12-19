@@ -12,7 +12,8 @@ label open_door(quit_side="left", new_bg=None, stop_music=False):
 
     # трюк  ̶с̶ ̶ж̶̶̶о̶̶̶п̶̶̶о̶̶̶й̶̶̶   с black сделан, чтобы звук закрытия двери был с анимацией затухания
     pause(0.5)
-    play sound open_door
+    if renpy.loadable(audio.open_door):
+        play sound open_door
     if stop_music is True:
         stop music fadeout 1.0
     pause(1.0)
@@ -21,6 +22,7 @@ label open_door(quit_side="left", new_bg=None, stop_music=False):
         $ fade_fx("black", bg_position="default")
     else:
         $ fade_fx(new_bg)
-    play sound close_door
+    if renpy.loadable(audio.close_door):
+        play sound close_door
     pause (1.0)
     return
