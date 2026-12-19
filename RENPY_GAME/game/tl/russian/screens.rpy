@@ -1,4 +1,13 @@
 translate russian strings:
+    old "Prepared by {a=https://t.me/timeasoff}timeasoff{/a}.\nMy channel is here: {a=https://t.me/halkeginia}Halkeginia Archives{/a}."
+    new "Проект подготовил {a=https://t.me/timeasoff}timeasoff{/a}.\nМой канал — {a=https://t.me/halkeginia}Halkeginia Archives{/a}."
+
+    old "You can leave your thanks {a=https://t.me/timeasoff_support}here{/a} ☕"
+    new "Поблагодарить меня можно {a=https://t.me/timeasoff_support}здесь{/a} ☕"
+
+    old "Saito"
+    new "Сайто"
+
     old "This is a non-commercial project made by fans for fans. All rights to the original work, its characters, setting, and names belong to their respective owners."
     new "Этот некоммерческий проект создан поклонниками для поклонников. Все права на оригинальное произведение, его персонажей, мир и названия принадлежат соответствующим правообладателям."
 

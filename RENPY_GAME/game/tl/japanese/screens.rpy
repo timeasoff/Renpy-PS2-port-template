@@ -1,4 +1,16 @@
 translate japanese strings:
+    old "<PROJECT> — порт PS2-визуальной новеллы"
+    new "<PROJECT> — PS2版ビジュアルノベルの移植版"
+
+    old "Prepared by {a=https://t.me/timeasoff}timeasoff{/a}.\nMy channel is here: {a=https://t.me/halkeginia}Halkeginia Archives{/a}."
+    new "制作：{a=https://t.me/timeasoff}timeasoff{/a}\nチャンネル：{a=https://t.me/halkeginia}Halkeginia Archives{/a}"
+
+    old "You can leave your thanks {a=https://t.me/timeasoff_support}here{/a} ☕"
+    new "応援してくださる方は{a=https://t.me/timeasoff_support}こちら{/a}へ ☕"
+
+    old "Saito"
+    new "サイト"
+
     old "This is a non-commercial project made by fans for fans. All rights to the original work, its characters, setting, and names belong to their respective owners."
     new "本プロジェクトは、ファンがファンのために制作した非営利の作品です。原作およびその登場人物、世界観、名称に関する権利は、各権利者に帰属します。"
 
