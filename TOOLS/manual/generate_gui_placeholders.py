@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Create only the three required project-specific GUI assets if absent."""
 import argparse
+from io import BytesIO
 from pathlib import Path
+import sys
 
 from PIL import Image, ImageDraw
 
@@ -27,15 +29,26 @@ def main():
     folder = parser.parse_args().out / "project_specific"
     folder.mkdir(parents=True, exist_ok=True)
     created = 0
+    placeholders = []
     for name in FILES:
         path = folder / name
-        if path.is_file():
-            continue
-        with path.open("xb") as stream:
-            create(name).save(stream, format="PNG" if name.endswith(".png") else "WEBP",
-                              lossless=True)
-        created += 1
+        stream = BytesIO()
+        create(name).save(stream, format="PNG" if name.endswith(".png") else "WEBP",
+                          lossless=True)
+        data = stream.getvalue()
+        if not path.is_file():
+            with path.open("xb") as target:
+                target.write(data)
+            created += 1
+            placeholders.append(f"{name} (создана)")
+        elif path.stat().st_size == len(data) and path.read_bytes() == data:
+            placeholders.append(name)
     print(f"GUI: created={created} preserved={len(FILES) - created} dir={folder}")
+    if placeholders:
+        print("ПРЕДУПРЕЖДЕНИЕ GUI. Используются временные заглушки.\n"
+              f"Каталог {folder}\n  " + "\n  ".join(placeholders) +
+              "\nИгру можно запускать. Перед выпуском замените перечисленные "
+              "файлы своей графикой, сохранив имена.", file=sys.stderr)
 
 
 if __name__ == "__main__":
