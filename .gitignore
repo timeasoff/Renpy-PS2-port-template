@@ -51,6 +51,11 @@ strings.json
 *.ogg
 *.wav
 *.webp
+# Ship the shared GUI, including phone variants, but no per-game artwork.
+!/RENPY_GAME/game/gui/**/*.png
+!/RENPY_GAME/game/gui/**/*.webp
+/RENPY_GAME/game/gui/project_specific/**
+!/RENPY_GAME/game/gui/project_specific/README.md
 *.zip
 *.rar
 *.psd

@@ -284,14 +284,19 @@ screen portrait_choice_screen(choices, background, bg_position="center"):
 
                 at _pc_portrait_focus
 
-                # Портрет вписан в карточку; если ассет не зарегистрирован —
-                # нейтральная однотонная заглушка, а не missing file.
-                if data.get("portrait_choice"):
+                # Карточка остаётся доступной и без файла портрета.
+                if data.get("portrait_choice") and renpy.loadable(data["portrait_choice"]):
                     add data["portrait_choice"]:
                         fit "cover"
                         xysize (PORTRAIT_W, PORTRAIT_H)
                 else:
-                    add Solid("#4a4a4a", xsize=PORTRAIT_W, ysize=PORTRAIT_H)
+                    frame:
+                        xysize (PORTRAIT_W, PORTRAIT_H)
+                        background Solid("#f4f5f7")
+                        text (data.get("name") or ch["text"]):
+                            align (0.5, 0.5)
+                            text_align 0.5
+                            color "#2e3b6b"
 
     # Нижний бар с подписью - подложка как у кнопки обычного menu (картинка)
     frame:
