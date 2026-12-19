@@ -51,6 +51,9 @@ strings.json
 *.ogg
 *.wav
 *.webp
+# Two assets used by the developer test scene on a fresh checkout.
+!/RENPY_GAME/game/images/test_bg.webp
+!/RENPY_GAME/game/images/test_chara.webp
 # Ship the shared GUI, including phone variants, but no per-game artwork.
 !/RENPY_GAME/game/gui/**/*.png
 !/RENPY_GAME/game/gui/**/*.webp

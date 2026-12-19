@@ -22,5 +22,7 @@ label start:
     # части установите config.first_part_label (например, "ch1") в options.rpy.
     if getattr(config, "first_part_label", None):
         jump expression config.first_part_label
+    if config.developer:
+        jump ch1
     "Точка входа не настроена: укажите config.first_part_label в options.rpy согласно профилю <PROJECT>."
     return

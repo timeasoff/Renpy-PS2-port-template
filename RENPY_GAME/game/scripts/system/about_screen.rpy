@@ -7,8 +7,7 @@
 ## example of how to make a custom screen.
 
 # ==== ABOUT ====
-define gui.about ="""This project is a non-commercial, amateur development created by fans for fans. 
-All rights to the characters, setting, names, and other elements of Zero no tsukaima belong to their respective owners."""
+define gui.about = _("This is a non-commercial project made by fans for fans. All rights to the original work, its characters, setting, and names belong to their respective owners.")
 
 define gui.credits_text = """Prepared by {a=https://t.me/timeasoff}timeasoff{/a}. 
 My channel is here: {a=https://t.me/halkeginia}Halkeginia Archives{/a}.
