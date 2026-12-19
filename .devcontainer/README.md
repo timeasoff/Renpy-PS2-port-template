@@ -1,5 +1,22 @@
 # `.devcontainer/` — окружение шаблона
 
+Откройте корень проекта в VS Code и выполните `Dev Containers: Reopen in Container`.
+Для запуска из терминала с установленным Dev Containers CLI выполните `devcontainer up --workspace-folder .`.
+Закрытие редактора оставляет контейнер в фоне. Docker запускает его повторно
+после перезапуска, пока вы явно не остановите его через Docker Desktop или
+`docker stop <имя>`. Для возобновления используйте `docker start <имя>`.
+После правок запускайте проверки в том же контейнере из `/workspace`:
+
+```sh
+python TOOLS/task_board.py status
+python TOOLS/renpy_gui_smoke.py compile
+```
+
+Для текущей конфигурации нужны файлы `~/.gitconfig` и
+`~/.config/opencode/container-opencode.json` на хосте. Перед созданием
+контейнера задайте `OPENCODE_SERVER_PASSWORD` и, если используется шлюз,
+`LLM_GATEWAY_API_KEY`. VS Code перенаправляет порт OpenCode 4097 при подключении.
+
 Python 3.14, Ren'Py SDK, ffmpeg, cwebp, ripgrep, xvfb,
 soundfile/Pillow и OpenCode. `renpy` — headless-обёртка (xvfb + dummy audio).
 

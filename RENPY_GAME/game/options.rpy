@@ -174,6 +174,8 @@ define config.name = _("<PROJECT> — порт PS2-визуальной нове
 # После порта первой части замените значение на её лейбл из профиля,
 # например: define config.first_part_label = "ch1"
 # Пока значение не задано, script.rpy покажет явное сообщение вместо тихого выхода.
+init -999 python:
+    renpy.config.first_part_label = None
 
 # Verified unchanged: matches audio_converter.py output naming.
 define config.voice_filename_format = "audio/voices/{filename}.ogg"

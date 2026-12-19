@@ -7,13 +7,14 @@
   "workspaceFolder": "/workspace",
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
   "overrideCommand": false,
+  "shutdownAction": "none",
   "containerEnv": {
     "TZ": "Europe/Moscow",
     "TMPDIR": "/workspace/.tmp",
     "LLM_GATEWAY_API_KEY": "${localEnv:LLM_GATEWAY_API_KEY}",
     "OPENCODE_SERVER_PASSWORD": "${localEnv:OPENCODE_SERVER_PASSWORD}"
   },
-  "runArgs": ["--add-host=host.docker.internal:host-gateway"],
+  "runArgs": ["--restart=unless-stopped", "--add-host=host.docker.internal:host-gateway"],
   "forwardPorts": [4097],
   "mounts": [
     "source=${localEnv:HOME}${localEnv:USERPROFILE}/.gitconfig,target=/root/.gitconfig,type=bind,readonly",
