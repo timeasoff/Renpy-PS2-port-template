@@ -18,6 +18,38 @@ screen main_menu():
 
     use navigation
 
+    if config.developer and not renpy.session.get("gui_warning_dismissed"):
+        if not (_main_menu_art and _game_menu_art and config.window_icon):
+            frame:
+                align (0.72, 0.5)
+                xsize 1050
+                padding (2, 2)
+                background Solid("#df8a36")
+                frame:
+                    xfill True
+                    background Solid("#fffdf9")
+                    padding (48, 40)
+                    vbox:
+                        spacing 16
+                        text "РЕЖИМ РАЗРАБОТЧИКА" size 23 color "#9b5012"
+                        text "Не хватает графики интерфейса" size 42 color "#24375a"
+                        text "Добавьте файлы в папку проекта" size 28 color "#36465a"
+                        text "RENPY_GAME/game/gui/project_specific/" size 32 color "#245d8f"
+                        if not _main_menu_art:
+                            text "main_menu.webp — фон главного меню" size 28 color "#24375a"
+                        if not _game_menu_art:
+                            text "game_menu.webp — фон игрового меню" size 28 color "#24375a"
+                        if not config.window_icon:
+                            text "window_icon.png — иконка окна" size 28 color "#24375a"
+                        text "Можно играть без этих файлов. Добавив их, перезапустите игру." size 26 color "#465469"
+                        textbutton "Скрыть до перезапуска":
+                            action SetDict(renpy.session, "gui_warning_dismissed", True)
+                            background Solid("#285a84")
+                            hover_background Solid("#3874a3")
+                            padding (24, 12)
+                            text_color "#ffffff"
+                            text_size 26
+
 style main_menu_frame is empty
 style main_menu_vbox is vbox
 style main_menu_text is gui_text
