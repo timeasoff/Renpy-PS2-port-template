@@ -1,4 +1,4 @@
-"""Prepare missing GUI assets and check the template inside the Dev Container."""
+"""Check the template inside the Dev Container without generating GUI assets."""
 import os
 from pathlib import Path
 import shutil
@@ -27,7 +27,6 @@ def main():
         raise SystemExit("WebP or OGG support missing")
     for command in (
         ["renpy", "--version"],
-        [sys.executable, "TOOLS/manual/generate_gui_placeholders.py"],
         [sys.executable, "TOOLS/renpy_gui_smoke.py", "compile"],
         [sys.executable, "TOOLS/renpy_gui_smoke.py", "shot", "--size", "2200x1300"],
     ):

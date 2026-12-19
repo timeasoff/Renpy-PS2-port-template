@@ -22,8 +22,6 @@ workflow. Они остаются в шаблоне, потому что пол�
   прогон прерывается защитой. `--dry-run` — предпросмотр без записи.
   Выход по умолчанию: `TOOLS/manual/json/<file>.json`, восстановление —
   `TOOLS/manual/reversed/`. Оба каталога в `.gitignore`.
-- `generate_gui_placeholders.py` создаёт только недостающие фоны меню и иконку
-  в `RENPY_GAME/game/gui/project_specific/`. Существующие файлы сохраняет.
 
 ## Правило
 

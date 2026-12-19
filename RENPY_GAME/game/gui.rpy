@@ -87,8 +87,19 @@ define gui.title_text_size = 75
 ## Main and Game Menus #########################################################
 
 ## The images used for the main and game menus.
-define gui.main_menu_background = "gui/project_specific/main_menu.webp"
-define gui.game_menu_background = "gui/project_specific/game_menu.webp"
+init python:
+    def _project_gui_asset(filename):
+        path = "gui/project_specific/" + filename
+        if renpy.loadable(path):
+            return path
+        renpy.write_log("GUI WARNING: Не найден %s. Добавьте файл для оформления игры." % path)
+        return None
+
+    _main_menu_art = _project_gui_asset("main_menu.webp")
+    _game_menu_art = _project_gui_asset("game_menu.webp")
+
+define gui.main_menu_background = _main_menu_art or Solid("#faf8f4")
+define gui.game_menu_background = _game_menu_art or Solid("#faf8f4")
 
 
 ## Dialogue ####################################################################
