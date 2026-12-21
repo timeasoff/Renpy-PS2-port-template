@@ -106,14 +106,14 @@ style pref_vbox is vbox
 
 style radio_label is pref_label
 style radio_label_text is pref_label_text
-style radio_button is gui_button
-style radio_button_text is gui_button_text
+style radio_button is pref_toggle_button
+style radio_button_text is pref_toggle_button_text
 style radio_vbox is pref_vbox
 
 style check_label is pref_label
 style check_label_text is pref_label_text
-style check_button is gui_button
-style check_button_text is gui_button_text
+style check_button is pref_toggle_button
+style check_button_text is pref_toggle_button_text
 style check_vbox is pref_vbox
 
 style slider_label is pref_label
@@ -136,29 +136,31 @@ style pref_label_text:
 style pref_vbox:
     xsize 338
 
+style pref_toggle_button is gui_button:
+    background Frame("gui/button/choice_idle_background.png", 25, 14)
+    hover_background Frame("gui/button/choice_hover_background.png", 25, 14)
+    selected_background Frame("gui/button/choice_hover_background.png", 25, 14)
+    xysize (315, 60)
+    padding (24, 6)
+
+style pref_toggle_button_text is gui_button_text:
+    size 32
+    color "#382818"
+    hover_color "#ffffff"
+    selected_color "#ffffff"
+    selected_hover_color "#ffffff"
+
 style radio_vbox:
     spacing gui.pref_button_spacing
 
 style radio_button:
-    properties gui.button_properties("radio_button")
     foreground "gui/button/radio_[prefix_]foreground.png"
-    xminimum 295
-    yminimum 57
-
-style radio_button_text:
-    properties gui.text_properties("radio_button")
 
 style check_vbox:
     spacing gui.pref_button_spacing
 
 style check_button:
-    properties gui.button_properties("check_button")
     foreground "gui/button/check_[prefix_]foreground.png"
-    xminimum 295
-    yminimum 57
-
-style check_button_text:
-    properties gui.text_properties("check_button")
 
 style slider_slider:
     xsize 525
