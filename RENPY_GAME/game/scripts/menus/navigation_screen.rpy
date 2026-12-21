@@ -49,9 +49,18 @@ style navigation_button:
     properties gui.button_properties("navigation_button")
     xysize (350, 84)
     padding (20, 6)
+    background Frame("gui/button/choice_idle_background.png", 25, 14)
+    hover_background Frame("gui/button/choice_hover_background.png", 25, 14)
+    selected_background Frame("gui/button/choice_hover_background.png", 25, 14)
     selected_foreground Transform("gui/button/radio_selected_foreground.png", yalign=0.5)
 
 style navigation_button_text:
     properties gui.text_properties("navigation_button")
     size 37
+    align (0.5, 0.5)
+    text_align 0.5
+    color "#382818"
+    hover_color "#ffffff"
+    selected_color "#ffffff"
+    selected_hover_color "#ffffff"
 

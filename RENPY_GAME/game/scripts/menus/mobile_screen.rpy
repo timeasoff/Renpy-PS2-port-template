@@ -42,6 +42,7 @@ style navigation_button:
     padding (26, 6)
     background Frame("gui/phone/button/idle_background.png", 10, 10)
     hover_background Frame("gui/phone/button/hover_background.png", 10, 10)
+    selected_background Frame("gui/phone/button/idle_background.png", 10, 10)
     selected_foreground touch_marker
 
 style navigation_button_text:
@@ -52,6 +53,7 @@ style navigation_button_text:
     hover_color "#245579"
     selected_hover_color "#28638d"
     align (0.0, 0.5)
+    text_align 0.0
 
 style main_menu_frame:
     variant "touch"
