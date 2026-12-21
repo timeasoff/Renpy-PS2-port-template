@@ -72,7 +72,7 @@ screen game_menu(title, scroll=None, yinitial=0.0, spacing=0):
 
                     transclude
 
-    add menu_border_strip pos (448, 155) xysize (42, 880)
+    add menu_border_strip pos (448, 0) xysize (42, 1080)
     use navigation
 
     textbutton _("Return"):
