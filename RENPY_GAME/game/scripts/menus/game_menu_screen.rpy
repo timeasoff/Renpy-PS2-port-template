@@ -100,7 +100,7 @@ style return_button_text is navigation_button_text
 
 style game_menu_outer_frame:
     bottom_padding 45
-    top_padding 180
+    top_padding 155
 
     background "gui/overlay/game_menu.png"
 
@@ -123,11 +123,11 @@ style game_menu_side:
     spacing 15
 
 style game_menu_label:
-    xpos 75
-    ysize 180
+    xpos 480
+    ysize 150
 
 style game_menu_label_text:
-    size 75
+    size 59
     color gui.accent_color
     yalign 0.5
 
@@ -135,6 +135,13 @@ style return_button:
     xpos gui.navigation_xpos
     yalign 1.0
     yoffset -45
+    background Frame("gui/button/choice_idle_background.png", 25, 14)
+    hover_background Frame("gui/button/choice_hover_background.png", 25, 14)
+
+style return_button_text:
+    align (0.5, 0.5)
+    color "#382818"
+    hover_color "#ffffff"
 
 
 

@@ -8,7 +8,7 @@ screen navigation():
         style_prefix "navigation"
         xpos gui.navigation_xpos
         yalign (0.32 if renpy.variant("touch") and not main_menu else 0.5)
-        spacing gui.navigation_spacing
+        spacing (gui.navigation_spacing if renpy.variant("touch") else 14)
 
         if main_menu:
             textbutton _("New Game") action Start()
@@ -47,7 +47,11 @@ style navigation_button_text is gui_button_text
 style navigation_button:
     size_group "navigation"
     properties gui.button_properties("navigation_button")
+    xysize (350, 84)
+    padding (20, 6)
+    selected_foreground Transform("gui/button/radio_selected_foreground.png", yalign=0.5)
 
 style navigation_button_text:
     properties gui.text_properties("navigation_button")
+    size 37
 

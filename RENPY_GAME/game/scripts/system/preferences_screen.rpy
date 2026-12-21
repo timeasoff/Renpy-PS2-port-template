@@ -38,10 +38,10 @@ screen preferences():
                     textbutton "English" action [
                         Language(None),
                     ]
-                    textbutton "Russian" action [
+                    textbutton "Русский" action [
                         Language("russian"),
                     ]
-                    textbutton "Japanese" action [
+                    textbutton "日本語" action [
                         Language("japanese"),
                     ]
 
@@ -127,8 +127,8 @@ style mute_all_button is check_button
 style mute_all_button_text is check_button_text
 
 style pref_label:
-    top_margin gui.pref_spacing
-    bottom_margin 3
+    top_margin 20
+    bottom_margin 10
 
 style pref_label_text:
     yalign 1.0
@@ -142,6 +142,8 @@ style radio_vbox:
 style radio_button:
     properties gui.button_properties("radio_button")
     foreground "gui/button/radio_[prefix_]foreground.png"
+    xminimum 295
+    yminimum 57
 
 style radio_button_text:
     properties gui.text_properties("radio_button")
@@ -152,6 +154,8 @@ style check_vbox:
 style check_button:
     properties gui.button_properties("check_button")
     foreground "gui/button/check_[prefix_]foreground.png"
+    xminimum 295
+    yminimum 57
 
 style check_button_text:
     properties gui.text_properties("check_button")
