@@ -72,7 +72,7 @@ screen game_menu(title, scroll=None, yinitial=0.0, spacing=0):
 
                     transclude
 
-    add menu_border_strip pos (416, 155) xysize (9, 880)
+    add menu_border_strip pos (448, 155) xysize (42, 880)
     use navigation
 
     textbutton _("Return"):
@@ -106,7 +106,7 @@ style game_menu_outer_frame:
     background Transform(Crop((420, 0, 1500, 1080), "gui/overlay/game_menu.png"), xysize=(1920, 1080))
 
 style game_menu_navigation_frame:
-    xsize 420
+    xsize 480
     yfill True
 
 style game_menu_content_frame:
@@ -115,7 +115,7 @@ style game_menu_content_frame:
     top_margin 15
 
 style game_menu_viewport:
-    xsize 1380
+    xsize 1320
 
 style game_menu_vscrollbar:
     unscrollable gui.unscrollable
@@ -124,7 +124,7 @@ style game_menu_side:
     spacing 15
 
 style game_menu_label:
-    xpos 480
+    xpos 540
     ysize 150
 
 style game_menu_label_text:

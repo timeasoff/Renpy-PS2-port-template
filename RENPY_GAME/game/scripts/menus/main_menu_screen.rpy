@@ -17,7 +17,7 @@ screen main_menu():
         style "main_menu_frame"
 
     if not renpy.variant("touch"):
-        add menu_border_strip pos (416, 0) xysize (9, 1080)
+        add menu_border_strip pos (448, 0) xysize (42, 1080)
 
     use navigation
 
@@ -64,7 +64,7 @@ style main_menu_frame:
     xsize 280
     yfill True
 
-    background Crop((0, 0, 416, 1080), "gui/overlay/main_menu.png")
+    background Transform(Crop((0, 0, 416, 1080), "gui/overlay/main_menu.png"), xysize=(468, 1080))
 
 style main_menu_vbox:
     xalign 1.0
