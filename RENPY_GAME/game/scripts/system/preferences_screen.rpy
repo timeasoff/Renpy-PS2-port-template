@@ -49,7 +49,7 @@ screen preferences():
                 ## Additional vboxes of type "radio_pref" or "check_pref" can be
                 ## added here, to add additional creator-defined preferences.
 
-            null height (4 * gui.pref_spacing)
+            null height (2 * gui.pref_spacing)
 
             hbox:
                 style_prefix "slider"
@@ -141,7 +141,7 @@ style pref_toggle_button is gui_button:
     background Frame("gui/button/choice_idle_background.png", 25, 14)
     hover_background Frame("gui/button/choice_hover_background.png", 25, 14)
     selected_background Frame("gui/button/choice_hover_background.png", 25, 14)
-    xysize (315, 60)
+    xysize (315, 84)
     padding (24, 6)
 
 style pref_toggle_button_text is gui_button_text:
@@ -163,8 +163,8 @@ style slider_slider:
     base_bar None
     left_bar Solid("#b08359")
     right_bar Solid("#e8d5be")
-    thumb "gui/slider/desktop_thumb.png"
-    thumb_offset 22
+    thumb Frame("gui/button/choice_hover_background.png", 6, 6, xsize=22, ysize=38)
+    thumb_offset 11
 
 style slider_button:
     properties gui.button_properties("slider_button")
