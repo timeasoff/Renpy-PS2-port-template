@@ -356,8 +356,9 @@ screen file_slots(title):
                 xsize 620
                 ysize 94
         grid gui.file_slot_cols gui.file_slot_rows:
-            ypos 100
-            spacing 20
+            ypos 142
+            xspacing 20
+            yspacing 32
             for slot in range(1, gui.file_slot_cols * gui.file_slot_rows + 1):
                 button:
                     style "mobile_slot"
@@ -366,6 +367,7 @@ screen file_slots(title):
                     key "save_delete" action FileDelete(slot)
                     vbox:
                         xalign 0.5
+                        yalign 0.0
                         fixed:
                             xalign 0.5
                             xysize (352, 198)
@@ -402,7 +404,7 @@ style mobile_page_button_text is touch_button_text:
     selected_hover_color "#452d1d"
 
 style mobile_slot is button:
-    xysize ((1300 - (gui.file_slot_cols - 1) * 20) // gui.file_slot_cols, 310)
+    xysize ((1300 - (gui.file_slot_cols - 1) * 20) // gui.file_slot_cols, 278)
     padding (12, 8)
     background None
     hover_background None
