@@ -149,6 +149,8 @@ screen preferences():
 screen say(who, what):
     variant "touch"
     if not renpy.get_screen("choice"):
+        use touch_dialogue_icon("auto", _("Auto"), Preference("auto-forward", "toggle"), (28, 28))
+        use touch_dialogue_icon("menu", _("Menu"), ShowMenu("save"), (1772, 28))
         window:
             id "window"
             style "window"
@@ -159,24 +161,18 @@ screen say(who, what):
                     style "namebox"
                     text who id "who" style "say_label"
             text what id "what" style "say_dialogue"
-            hbox:
-                style_prefix "touch_quick"
-                spacing 12
-                textbutton _("Back") action Rollback()
-                textbutton _("History") action ShowMenu("history")
-                textbutton _("Skip") action Skip() alternate Skip(fast=True, confirm=True)
-                textbutton _("Auto") action Preference("auto-forward", "toggle")
-                textbutton _("Menu") action ShowMenu("save")
 
-style touch_quick_button is touch_button:
-    xysize (340, 108)
-    background Frame("gui/phone/button/quick_idle_background.png", 8, 8)
-    hover_background touch_hover
-    selected_background touch_hover
+screen touch_dialogue_icon(icon, caption, command, position):
+    button:
+        style "touch_dialogue_icon_button"
+        pos position
+        alt caption
+        action command
+        add ("gui/phone/button/dialogue_" + icon + ".png") align (0.5, 0.5)
 
-style touch_quick_button_text is touch_button_text:
-    size 39
-    color "#382818"
+style touch_dialogue_icon_button is touch_button:
+    xysize (120, 120)
+    padding (0, 0)
 
 style window:
     variant "touch"
