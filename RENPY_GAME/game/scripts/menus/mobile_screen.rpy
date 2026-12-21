@@ -125,19 +125,24 @@ screen preferences():
             textbutton _("All Text") action Preference("skip", "toggle") style "touch_option"
             textbutton _("After Choices") action Preference("after choices", "toggle") style "touch_option"
             textbutton _("Transitions") action InvertSelected(Preference("transitions", "toggle")) style "touch_option"
-        vbox:
+        fixed:
             xpos 594
-            spacing (16 if config.sample_sound or config.sample_voice else 24)
-            use touch_control(_("Text Speed"), "text speed")
-            use touch_control(_("Auto-Forward Time"), "auto-forward time")
-            if config.has_music:
-                use touch_control(_("Music Volume"), "music volume")
-            if config.has_sound:
-                use touch_control(_("Sound Volume"), "sound volume", config.sample_sound)
-            if config.has_voice:
-                use touch_control(_("Voice Volume"), "voice volume", config.sample_voice)
-            if config.has_music or config.has_sound or config.has_voice:
-                textbutton _("Mute All") action Preference("all mute", "toggle") style "touch_option" xsize 690
+            xsize 690
+            vbox:
+                spacing 36
+                use touch_control(_("Text Speed"), "text speed")
+                use touch_control(_("Auto-Forward Time"), "auto-forward time")
+                if config.has_music:
+                    use touch_control(_("Music Volume"), "music volume")
+            vbox:
+                ypos 454
+                spacing (15 if config.sample_sound or config.sample_voice else 36)
+                if config.has_sound:
+                    use touch_control(_("Sound Volume"), "sound volume", config.sample_sound)
+                if config.has_voice:
+                    use touch_control(_("Voice Volume"), "voice volume", config.sample_voice)
+                if config.has_music or config.has_sound or config.has_voice:
+                    textbutton _("Mute All") action Preference("all mute", "toggle") style "touch_option" xsize 690
 
 # Keep controls inside the dialogue screen. They disappear with the text during
 # effects and the unobstructed CG pause, even if an effect changed quick_menu.
