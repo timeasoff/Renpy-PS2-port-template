@@ -6,12 +6,12 @@
 define menu_border_strip = Crop((0, 220, 76, 891), "gui/border.png")
 
 screen navigation():
-    $ align_with_preferences = not renpy.variant("touch") and CurrentScreenName() == "preferences"
+    $ align_with_preferences = CurrentScreenName() == "preferences"
     vbox:
-        style_prefix "navigation"
+        style_prefix ("touch_navigation" if renpy.variant("touch") else "navigation")
         xpos gui.navigation_xpos
         if align_with_preferences:
-            ypos 252
+            ypos (232 if renpy.variant("touch") else 252)
         else:
             yalign (0.32 if renpy.variant("touch") and not main_menu else 0.5)
         spacing (gui.navigation_spacing if renpy.variant("touch") else 21)
@@ -23,8 +23,6 @@ screen navigation():
             #textbutton _("Gallery") action Jump("gallery")
             #textbutton _("Music") action Jump("music")
             #textbutton _("Scene Select") action ShowMenu("gallery")
-            if renpy.variant("touch"):
-                null height 20
                 
         else:
             ## Стандартные кнопки для игрового меню

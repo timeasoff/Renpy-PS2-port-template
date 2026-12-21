@@ -16,7 +16,9 @@ screen main_menu():
     frame:
         style "main_menu_frame"
 
-    if not renpy.variant("touch"):
+    if renpy.variant("touch"):
+        add touch_menu_border_strip pos (490, 0) xysize (42, 1080)
+    else:
         add menu_border_strip pos (448, 0) xysize (42, 1080)
 
     use navigation

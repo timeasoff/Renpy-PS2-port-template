@@ -2,7 +2,7 @@
 # Keep the desktop artwork's edges intact when expanding touch targets.
 define touch_idle = Frame("gui/phone/button/choice_idle_background.png", 25, 14)
 define touch_hover = Frame("gui/phone/button/choice_hover_background.png", 25, 14)
-define touch_marker = Transform("gui/phone/button/radio_selected_foreground.png", xysize=(38, 90), yalign=0.5)
+define touch_menu_border_strip = Crop((0, 220, 76, 891), "gui/phone/border.png")
 
 style touch_button is button:
     background touch_idle
@@ -22,58 +22,46 @@ style touch_button_text is button_text:
     text_align 0.5
 
 style touch_option is touch_button:
-    background Frame("gui/phone/button/idle_background.png", 10, 10)
-    hover_background Frame("gui/phone/button/hover_background.png", 10, 10)
-    selected_background None
-    selected_foreground touch_marker
-    padding (48, 4)
     xfill True
 
 style touch_option_text is touch_button_text:
     xalign 0.0
-    color "#2e3b6b"
-    selected_color "#225b89"
-    hover_color "#3874a3"
-    selected_hover_color "#225b89"
 
-style navigation_button:
-    variant "touch"
-    xysize (406, 116)
+style touch_navigation_button is touch_button:
+    xysize (406, 110)
     padding (26, 6)
-    background Frame("gui/phone/button/idle_background.png", 10, 10)
-    hover_background Frame("gui/phone/button/hover_background.png", 10, 10)
-    selected_background Frame("gui/phone/button/idle_background.png", 10, 10)
-    selected_foreground touch_marker
+    background touch_idle
+    hover_background touch_hover
+    selected_background touch_hover
 
-style navigation_button_text:
-    variant "touch"
+style touch_navigation_button_text is touch_button_text:
     size 41
-    color "#213e61"
-    selected_color "#28638d"
-    hover_color "#245579"
-    selected_hover_color "#28638d"
-    align (0.0, 0.5)
-    text_align 0.0
+    color "#382818"
+    selected_color "#ffffff"
+    hover_color "#ffffff"
+    selected_hover_color "#ffffff"
+    align (0.5, 0.5)
+    text_align 0.5
 
 style main_menu_frame:
     variant "touch"
     xsize 500
-    background Frame(Crop((0, 0, 420, 1080), "gui/phone/overlay/main_menu.png"), 8, 8)
+    background Transform(Crop((0, 0, 416, 1080), "gui/phone/overlay/main_menu.png"), xysize=(510, 1080))
 
 screen game_menu(title, scroll=None, yinitial=0.0, spacing=0):
     variant "touch"
     add (gui.main_menu_background if main_menu else gui.game_menu_background):
         align (0.5, 0.5)
         fit "cover"
-    # Widen only the left pane by 80. Preserve the four-pixel divider.
-    add Frame(Crop((0, 0, 1840, 1080), "gui/phone/overlay/game_menu.png"), 8, 8, 1424, 8) xysize (1920, 1080)
+    add Transform(Crop((420, 0, 1500, 1080), "gui/phone/overlay/game_menu.png"), xysize=(1920, 1080))
+    add touch_menu_border_strip pos (490, 0) xysize (42, 1080)
     use navigation
     textbutton _("Return"):
         action Return()
         style "touch_button"
         pos (46, 918)
         xsize 406
-    text title size 56 color "#204e73" pos (560, 36)
+    text title size 56 color "#523727" pos (560, 36)
     fixed:
         pos (560, 158)
         xysize (1300, 874)
@@ -97,20 +85,22 @@ screen game_menu(title, scroll=None, yinitial=0.0, spacing=0):
 style vscrollbar:
     variant "touch"
     xsize 18
-    base_bar Frame("gui/phone/scrollbar/vertical_idle_bar.png", 3, 3)
-    thumb Frame("gui/phone/scrollbar/vertical_idle_thumb.png", 3, 3)
+    base_bar Solid("#e8d5be")
+    thumb Solid("#b08359")
     unscrollable "hide"
 
 style touch_heading is gui_text:
     size 41
-    color "#235779"
+    color "#523727"
 
 style touch_track is bar:
     xsize 690
     ysize 64
-    base_bar Frame("gui/phone/slider/horizontal_idle_bar.png", 8, 8)
-    thumb Transform("gui/phone/slider/horizontal_idle_thumb.png", xysize=(40, 64))
-    thumb_offset 0
+    base_bar None
+    left_bar Solid("#b08359")
+    right_bar Solid("#e8d5be")
+    thumb Frame("gui/phone/button/choice_hover_background.png", 6, 6, xsize=34, ysize=64)
+    thumb_offset 17
 
 screen touch_control(caption, preference, sample=None):
     vbox:
@@ -126,12 +116,11 @@ screen preferences():
     tag menu
     use game_menu(_("Preferences")):
         vbox:
-            spacing 12
+            spacing gui.navigation_spacing
             xsize 510
             text _("Language") style "touch_heading"
             for caption, lang in (("English", None), ("Русский", "russian"), ("日本語", "japanese")):
                 textbutton caption action Language(lang) style "touch_option"
-            null height 6
             text _("Skip") style "touch_heading"
             textbutton _("All Text") action Preference("skip", "toggle") style "touch_option"
             textbutton _("After Choices") action Preference("after choices", "toggle") style "touch_option"
