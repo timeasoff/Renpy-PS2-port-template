@@ -178,6 +178,7 @@ style window:
     variant "touch"
     xfill True
     ysize None
+    yminimum 370
     yfill False
     padding (86, 20, 86, 28)
     yalign 1.0
