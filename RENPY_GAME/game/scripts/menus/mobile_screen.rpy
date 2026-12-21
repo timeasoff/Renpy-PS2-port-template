@@ -178,9 +178,9 @@ style window:
     variant "touch"
     xfill True
     ysize None
-    yminimum 370
+    yminimum 205
     yfill False
-    padding (86, 20, 86, 28)
+    padding (86, 14, 86, 20)
     yalign 1.0
     background Frame(Crop((324, 0, 1272, 277), "gui/phone/textbox.png"), 72, 48)
 
@@ -193,7 +193,7 @@ style namebox:
     pos (0, 0)
     padding (0, 0)
     xsize 1700
-    ysize 66
+    ysize 60
 
 style say_label:
     variant "touch"
@@ -207,7 +207,6 @@ style say_dialogue:
     variant "touch"
     pos (0, 0)
     xsize 1748
-    yminimum 148
     size 45
     color "#182f47"
     adjust_spacing False
