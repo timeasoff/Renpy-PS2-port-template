@@ -153,14 +153,8 @@ style pref_toggle_button_text is gui_button_text:
 style radio_vbox:
     spacing gui.pref_button_spacing
 
-style radio_button:
-    foreground "gui/button/radio_[prefix_]foreground.png"
-
 style check_vbox:
     spacing gui.pref_button_spacing
-
-style check_button:
-    foreground "gui/button/check_[prefix_]foreground.png"
 
 style slider_slider:
     xsize 525

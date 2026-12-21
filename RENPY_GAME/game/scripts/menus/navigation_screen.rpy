@@ -52,7 +52,6 @@ style navigation_button:
     background Frame("gui/button/choice_idle_background.png", 25, 14)
     hover_background Frame("gui/button/choice_hover_background.png", 25, 14)
     selected_background Frame("gui/button/choice_hover_background.png", 25, 14)
-    selected_foreground Transform("gui/button/radio_selected_foreground.png", yalign=0.5)
 
 style navigation_button_text:
     properties gui.text_properties("navigation_button")
