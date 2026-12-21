@@ -150,7 +150,7 @@ screen say(who, what):
     variant "touch"
     if not renpy.get_screen("choice"):
         use touch_dialogue_icon("auto", _("Auto"), Preference("auto-forward", "toggle"), (28, 28))
-        use touch_dialogue_icon("hide", _("Hide Interface"), HideInterface(), (164, 28))
+        use touch_dialogue_icon("hide", _("Hide Interface"), HideInterface(), (28, 164))
         use touch_dialogue_icon("menu", _("Menu"), ShowMenu("save"), (1772, 28))
         window:
             id "window"
