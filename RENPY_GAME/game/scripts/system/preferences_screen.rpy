@@ -132,6 +132,7 @@ style pref_label:
 
 style pref_label_text:
     yalign 1.0
+    color "#523727"
 
 style pref_vbox:
     xsize 338
@@ -158,6 +159,12 @@ style check_vbox:
 
 style slider_slider:
     xsize 525
+    ysize 38
+    base_bar None
+    left_bar Solid("#b08359")
+    right_bar Solid("#e8d5be")
+    thumb Frame("gui/button/choice_hover_background.png", 6, 6, xsize=22, ysize=38)
+    thumb_offset 11
 
 style slider_button:
     properties gui.button_properties("slider_button")

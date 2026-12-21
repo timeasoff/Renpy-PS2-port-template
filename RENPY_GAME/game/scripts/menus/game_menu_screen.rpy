@@ -129,7 +129,7 @@ style game_menu_label:
 
 style game_menu_label_text:
     size 59
-    color gui.accent_color
+    color "#523727"
     yalign 0.5
 
 style return_button:
