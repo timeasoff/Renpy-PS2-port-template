@@ -437,6 +437,8 @@ init python:
     @gui.variant
     def touch():
 
+        gui.navigation_xpos = 46
+        gui.navigation_spacing = 16
         gui.quick_button_borders = Borders(60, 21, 60, 0)
 
     ## This changes the size and spacing of various GUI elements to ensure they
@@ -464,7 +466,6 @@ init python:
         gui.choice_button_width = 1860
         gui.choice_button_text_size = 45
 
-        gui.navigation_spacing = 30
         gui.pref_button_spacing = 15
 
         gui.history_height = 285

@@ -15,7 +15,7 @@ screen confirm(message, yes_action, no_action):
 
     style_prefix "confirm"
 
-    add "gui/overlay/confirm.png"
+    add ("gui/phone/overlay/confirm.png" if renpy.variant("touch") else "gui/overlay/confirm.png")
 
     frame:
 

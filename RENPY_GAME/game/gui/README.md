@@ -17,6 +17,20 @@
 Базовая тема и её мобильный вариант `phone/` хранятся в Git.
 Отсутствующие базовые файлы восстанавливайте из репозитория.
 
+Для телефона и планшета используется вариант `touch` из
+`scripts/menus/mobile_screen.rpy`. Исходная графика скопирована из настольной
+темы в `gui/phone/`. Мобильные рамки масштабируются при отрисовке через
+`Frame` и `Crop`. Для замены сохраняйте размеры исходного холста и положение
+краёв рамки. У диалога высота зависит от текста, у списка вариантов есть
+прокрутка. В портретном выборе подписи видны без наведения.
+
+Снимки стартового экрана в эмуляторе Ren’Py из `/workspace`:
+
+```sh
+python TOOLS/renpy_gui_smoke.py shot --device phone --out .tmp/phone.png
+python TOOLS/renpy_gui_smoke.py shot --device tablet --out .tmp/tablet.png
+```
+
 ## 2. Слой конкретной игры — `project_specific/`
 
 `main_menu.webp`, `game_menu.webp`, `window_icon.png`, `portraits/*.webp` —

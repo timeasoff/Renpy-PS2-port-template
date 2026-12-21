@@ -198,7 +198,7 @@ def frame_stats(path):
         return None, str(e)
 
 
-def cmd_shot(game, out, wait, size):
+def cmd_shot(game, out, wait, size, device=None):
     game = os.path.abspath(game)
     def diagnostics():
         result = {}
@@ -230,6 +230,11 @@ def cmd_shot(game, out, wait, size):
             time.sleep(0.1)
 
         env = sdk_env({"DISPLAY": f":{disp}"})
+        if device:
+            # Match LaunchEmulator in Ren'Py SDK launcher/game/android.rpy.
+            env["RENPY_EMULATOR"] = "touch"
+            variant = {"phone": "small phone", "tablet": "medium tablet"}[device]
+            env["RENPY_VARIANT"] = variant + " touch android mobile"
         env["RENPY_SIMPLE_EXCEPTIONS"] = "1"
         env.pop("SDL_VIDEODRIVER", None)
 
@@ -324,6 +329,7 @@ def main():
     p.add_argument("--out", default=os.path.join(SHOT_DIR, "screenshot.png"))
     p.add_argument("--wait", type=float, default=12.0, help="секунд ожидания перед снимком")
     p.add_argument("--size", default="1280x720", help="размер Xvfb-экрана, WxH")
+    p.add_argument("--device", choices=("phone", "tablet"), help="эмулятор Android в Ren'Py")
 
     args = ap.parse_args()
 
@@ -332,7 +338,7 @@ def main():
     if args.cmd == "compile":
         sys.exit(cmd_compile(args.game, args.timeout))
     if args.cmd == "shot":
-        sys.exit(cmd_shot(args.game, args.out, args.wait, args.size))
+        sys.exit(cmd_shot(args.game, args.out, args.wait, args.size, args.device))
 
 
 if __name__ == "__main__":

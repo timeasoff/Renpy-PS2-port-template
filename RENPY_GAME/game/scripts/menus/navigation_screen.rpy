@@ -7,7 +7,7 @@ screen navigation():
     vbox:
         style_prefix "navigation"
         xpos gui.navigation_xpos
-        yalign 0.5
+        yalign (0.32 if renpy.variant("touch") and not main_menu else 0.5)
         spacing gui.navigation_spacing
 
         if main_menu:
