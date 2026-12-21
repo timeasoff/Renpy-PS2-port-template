@@ -163,8 +163,8 @@ style slider_slider:
     base_bar None
     left_bar Solid("#b08359")
     right_bar Solid("#e8d5be")
-    thumb Frame("gui/button/choice_hover_background.png", 6, 6, xsize=22, ysize=38)
-    thumb_offset 11
+    thumb "gui/slider/desktop_thumb.png"
+    thumb_offset 22
 
 style slider_button:
     properties gui.button_properties("slider_button")
