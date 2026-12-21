@@ -3,6 +3,8 @@
 ## Main and Game Menu Screens
 ################################################################################
 
+define menu_border_strip = Crop((14, 220, 37, 891), "gui/border.png")
+
 screen navigation():
     vbox:
         style_prefix "navigation"
@@ -17,7 +19,8 @@ screen navigation():
             #textbutton _("Gallery") action Jump("gallery")
             #textbutton _("Music") action Jump("music")
             #textbutton _("Scene Select") action ShowMenu("gallery")
-            null height 20
+            if renpy.variant("touch"):
+                null height 20
                 
         else:
             ## Стандартные кнопки для игрового меню
@@ -37,7 +40,6 @@ screen navigation():
             ##textbutton _("Help") action ShowMenu("help")
 
         if renpy.variant("pc"):
-            null height 10
             textbutton _("Quit") action Quit(confirm=not main_menu)
 
 
