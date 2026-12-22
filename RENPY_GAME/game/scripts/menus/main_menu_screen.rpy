@@ -63,10 +63,10 @@ style main_menu_title is main_menu_text
 style main_menu_version is main_menu_text
 
 style main_menu_frame:
-    xsize 280
+    xsize 468
     yfill True
 
-    background Transform(Crop((0, 0, 416, 1080), "gui/overlay/main_menu.png"), xysize=(468, 1080))
+    background menu_paper
 
 style main_menu_vbox:
     xalign 1.0

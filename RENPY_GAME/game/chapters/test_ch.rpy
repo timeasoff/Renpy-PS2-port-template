@@ -10,6 +10,12 @@ label test_ch:
     $ show_sprites("test_chara")
     s "Hey, see that tower behind me?"
 
+    menu:
+        "yes":
+            "goood"
+        "no":
+            "baaad"
+
     $ show_sprites("test_chara", side="left")
     s "Race you there!"
 

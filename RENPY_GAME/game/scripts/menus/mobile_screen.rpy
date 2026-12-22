@@ -1,13 +1,12 @@
 # Phone and tablet layouts. All dimensions use the game's 1920 × 1080 canvas.
 # Keep the desktop artwork's edges intact when expanding touch targets.
-define touch_idle = Frame("gui/phone/button/choice_idle_background.png", 25, 14)
-define touch_hover = Frame("gui/phone/button/choice_hover_background.png", 25, 14)
-define touch_menu_border_strip = Crop((0, 220, 76, 891), "gui/phone/border.png")
+define touch_menu_border_strip = menu_border_strip
 
 style touch_button is button:
-    background touch_idle
-    hover_background touch_hover
-    selected_background touch_hover
+    background menu_button_idle
+    hover_background menu_button_hover
+    selected_background menu_button_selected
+    selected_hover_background menu_button_selected_hover
     padding (20, 6)
     ysize 110
 
@@ -28,38 +27,65 @@ style touch_option_text is touch_button_text:
     xalign 0.0
 
 style touch_navigation_button is touch_button:
-    xysize (406, 110)
+    xysize (406, 96)
     padding (26, 6)
-    background touch_idle
-    hover_background touch_hover
-    selected_background touch_hover
+    background nav_button_idle
+    hover_background nav_button_hover
+    selected_background nav_button_selected
+    selected_hover_background nav_button_selected_hover
 
 style touch_navigation_button_text is touch_button_text:
     size 41
-    color "#382818"
+    color "#493321"
     selected_color "#ffffff"
-    hover_color "#ffffff"
+    hover_color "#493321"
     selected_hover_color "#ffffff"
     align (0.5, 0.5)
     text_align 0.5
 
+# Кнопка «Вернуться» в touch-игровом меню — тот же плоский стиль, что у бокового меню.
+style touch_return_button is touch_button:
+    background nav_button_idle
+    hover_background nav_button_hover
+    selected_background nav_button_selected
+    selected_hover_background nav_button_selected_hover
+
+style touch_return_button_text is touch_button_text:
+    color "#493321"
+    hover_color "#493321"
+    selected_color "#ffffff"
+    selected_hover_color "#ffffff"
+
+# Плоский стиль кнопок экрана настроек (touch) — та же палитра, что у бокового меню.
+style touch_pref_option is touch_option:
+    background nav_button_idle
+    hover_background nav_button_hover
+    selected_background nav_button_selected
+    selected_hover_background nav_button_selected_hover
+
+style touch_pref_option_text is touch_option_text:
+    color "#493321"
+    hover_color "#493321"
+    selected_idle_color "#ffffff"
+    selected_hover_color "#ffffff"
+
 style main_menu_frame:
     variant "touch"
-    xsize 500
-    background Transform(Crop((0, 0, 416, 1080), "gui/phone/overlay/main_menu.png"), xysize=(510, 1080))
+    xsize 510
+    background menu_paper
 
 screen game_menu(title, scroll=None, yinitial=0.0, spacing=0):
     variant "touch"
     add (gui.main_menu_background if main_menu else gui.game_menu_background):
         align (0.5, 0.5)
         fit "cover"
-    add Transform(Crop((420, 0, 1500, 1080), "gui/phone/overlay/game_menu.png"), xysize=(1920, 1080))
+    add menu_paper
     add touch_menu_border_strip pos (490, 0) xysize (42, 1080)
     use navigation
     textbutton _("Return"):
         action Return()
-        style "touch_button"
-        pos (46, 918)
+        style "touch_return_button"
+        pos (46, 946)
         xsize 406
     text title size 56 color "#523727" pos (560, 36)
     fixed:
@@ -99,7 +125,8 @@ style touch_track is bar:
     base_bar None
     left_bar Solid("#b08359")
     right_bar Solid("#e8d5be")
-    thumb Frame("gui/phone/button/choice_hover_background.png", 6, 6, xsize=34, ysize=64)
+    thumb Solid("#806a3d", xysize=(34, 64))
+    hover_thumb Solid("#624d2f", xysize=(34, 64))
     thumb_offset 17
 
 screen touch_control(caption, preference, sample=None):
@@ -116,15 +143,15 @@ screen preferences():
     tag menu
     use game_menu(_("Preferences")):
         vbox:
-            spacing gui.navigation_spacing
+            spacing 10
             xsize 510
             text _("Language") style "touch_heading"
             for caption, lang in (("English", None), ("Русский", "russian"), ("日本語", "japanese")):
-                textbutton caption action Language(lang) style "touch_option"
+                textbutton caption action Language(lang) style "touch_pref_option" ysize 96
             text _("Skip") style "touch_heading"
-            textbutton _("All Text") action Preference("skip", "toggle") style "touch_option"
-            textbutton _("After Choices") action Preference("after choices", "toggle") style "touch_option"
-            textbutton _("Transitions") action InvertSelected(Preference("transitions", "toggle")) style "touch_option"
+            textbutton _("All Text") action Preference("skip", "toggle") style "touch_pref_option" ysize 96
+            textbutton _("After Choices") action Preference("after choices", "toggle") style "touch_pref_option" ysize 96
+            textbutton _("Transitions") action InvertSelected(Preference("transitions", "toggle")) style "touch_pref_option" ysize 96
         fixed:
             xpos 594
             xsize 690
@@ -142,26 +169,7 @@ screen preferences():
                 if config.has_voice:
                     use touch_control(_("Voice Volume"), "voice volume", config.sample_voice)
                 if config.has_music or config.has_sound or config.has_voice:
-                    textbutton _("Mute All") action Preference("all mute", "toggle") style "touch_option" xsize 690
-
-# Keep controls inside the dialogue screen. They disappear with the text during
-# effects and the unobstructed CG pause, even if an effect changed quick_menu.
-screen say(who, what):
-    variant "touch"
-    if not renpy.get_screen("choice"):
-        use touch_dialogue_icon("menu", _("Menu"), ShowMenu("save"), (1772, 28))
-        use touch_dialogue_icon("auto", _("Auto"), Preference("auto-forward", "toggle"), (1772, 164))
-        use touch_dialogue_icon("hide", _("Hide Interface"), HideInterface(), (1772, 300))
-        window:
-            id "window"
-            style "window"
-            has vbox
-            if who:
-                window:
-                    id "namebox"
-                    style "namebox"
-                    text who id "who" style "say_label"
-            text what id "what" style "say_dialogue"
+                    textbutton _("Mute All") action Preference("all mute", "toggle") style "touch_pref_option" xsize 690
 
 screen touch_dialogue_icon(icon, caption, command, position):
     button:
@@ -175,47 +183,10 @@ style touch_dialogue_icon_button is touch_button:
     xysize (120, 120)
     padding (0, 0)
 
-style window:
-    variant "touch"
-    xfill True
-    ysize None
-    yminimum 247
-    yfill False
-    padding (86, 14, 86, 20)
-    yalign 1.0
-    background Frame(Crop((324, 0, 1272, 277), "gui/phone/textbox.png"), 72, 48)
-
-style thought_window is window:
-    variant "touch"
-
-style namebox:
-    variant "touch"
-    xanchor 0.0
-    pos (0, 0)
-    padding (0, 0)
-    xsize 1700
-    ysize 60
-
-style say_label:
-    variant "touch"
-    xalign 0.0
-    outlines []
-    size 48
-    color "#21587f"
-    yalign 0.5
-
-style say_dialogue:
-    variant "touch"
-    pos (0, 0)
-    xsize 1748
-    size 45
-    color "#182f47"
-    adjust_spacing False
-
 style about_text:
     variant "touch"
     size 39
-    color "#263d53"
+    color ink
     xmaximum 1240
 
 style about_label_text:
@@ -229,7 +200,9 @@ screen choice(items):
     zorder 150
     viewport:
         align (0.5, 0.5)
-        xysize (1620, 932)
+        xsize 1392
+        ymaximum 932
+        yfill False
         draggable True
         mousewheel True
         vbox:
@@ -242,62 +215,64 @@ screen portrait_choice_screen(choices, background, bg_position="center"):
     variant "touch"
     modal True
     zorder 100
+
+
+    # Фон показываем ТОЙ ЖЕ трансформой, что и в диалогах (bg_center и т.п.) -
+    # разрешение/перспектива совпадают с предыдущей сценой, без "скачка".
     add (background or CHOICE_BLACK_IMAGE) at _choice_bg_transform(bg_position)
+
     if bg_position == "vignette":
         add "border" at border_left
         add "border" at border_right
+
+    # Ряд портретов - карточками фиксированного размера (не на весь экран).
+    # Чуть выше центра (PORTRAIT_ROW_YALIGN), чтобы не наезжали на нижний бар.
+
+    # Allow longer rows to be dragged horizontally.
     viewport:
         align (0.5, 0.5)
-        xysize (1540, 900)
+        xsize min(1420, max(1, len(choices) * (PORTRAIT_W + 20) - 20))
+        xfill False
+        yfill False
         draggable True
-        mousewheel True
-        vbox:
-            spacing 18
-            for ch in choices:
-                $ data = char_data.get(ch["char"], {})
-                $ portrait = data.get("portrait_choice")
-                button:
-                    style "choice_button"
-                    xsize 1540
-                    action Return(ch["target"])
-                    hbox:
-                        spacing 40
-                        if portrait and renpy.loadable(portrait):
-                            add portrait xysize (182, 170) fit "cover" yalign 0.0
-                        else:
-                            text _(data.get("name") or ch["char"]) color "#24375a" size 40 xsize 300 yalign 0.5
-                        text ch["text"] style "choice_button_text" xmaximum 1080 yalign 0.5
+        mousewheel "horizontal"
+        has hbox
+        spacing 20
+        for ch in choices:
+            button:
+                style "portrait_card"
+                xysize (PORTRAIT_W, PORTRAIT_H + 124)
+                action Return(ch["target"])
+                vbox:
+                    spacing 18
+                    $ portrait = char_data.get(ch["char"], {}).get("portrait_choice") or char_data.get(ch["char"], {}).get("portrait_choise")
+                    if portrait and renpy.loadable(portrait):
+                        add portrait xysize (PORTRAIT_W, PORTRAIT_H) fit "contain"
+                    else:
+                        add Solid("#D4AF8C") xysize (PORTRAIT_W, PORTRAIT_H)
+                    frame:
+                        style "portrait_caption"
+                        text ch["text"] style "touch_button_text" size 30 align (0.5, 0.5)
 
-screen sprite_choice_screen(choices, background, default_sprite, bg_position="center"):
-    variant "touch"
-    modal True
-    zorder 100
-    default current_sprite = default_sprite
-    add (background or CHOICE_BLACK_IMAGE) at _choice_bg_transform(bg_position)
-    if current_sprite:
-        add current_sprite at _pc_sprite_swap
-    viewport:
-        pos (104, 100)
-        xysize (900, 880)
-        draggable True
-        mousewheel True
-        vbox:
-            spacing 18
-            for ch in choices:
-                textbutton ch["text"]:
-                    style "choice_button"
-                    xsize 900
-                    action Return(ch["target"])
-                    hovered SetScreenVariable("current_sprite", _choice_sprite_of(ch))
+style portrait_card is button:
+    padding (0, 0)
+    background None
+    hover_background None
+
+style portrait_caption is empty:
+    xsize PORTRAIT_W
+    ysize 106
+    idle_background menu_button_idle
+    hover_background menu_button_hover
 
 style choice_button:
     variant "touch"
-    xsize 1620
+    xsize 1392
     ysize None
     yminimum 120
     padding (42, 18)
-    background touch_idle
-    hover_background touch_hover
+    background menu_button_idle
+    hover_background menu_button_hover
 
 style choice_button_text:
     variant "touch"
@@ -309,19 +284,17 @@ style choice_button_text:
 
 style confirm_frame:
     variant "touch"
-    background Frame("gui/phone/frame.png", 85, 60)
     padding (70, 56)
     xmaximum 1500
 
 style confirm_prompt_text:
     variant "touch"
     size 44
-    color "#ffffff"
 
 style confirm_button:
     variant "touch"
-    background touch_idle
-    hover_background touch_hover
+    background menu_button_idle
+    hover_background menu_button_hover
     xysize (380, 126)
 
 style confirm_button_text:
@@ -346,7 +319,7 @@ screen file_slots(title):
             ysize 94
             key_events True
             action page_name_value.Toggle()
-            input value page_name_value size 38 color "#245577" yalign 0.5
+            input value page_name_value size 38 color ink yalign 0.5
         if config.has_sync:
             textbutton (_("Upload Sync") if CurrentScreenName() == "save" else _("Download Sync")):
                 action (UploadSync() if CurrentScreenName() == "save" else DownloadSync())
@@ -371,14 +344,15 @@ screen file_slots(title):
                         fixed:
                             xalign 0.5
                             xysize (352, 198)
-                            add Crop((15, 15, 384, 216), "gui/phone/button/slot_idle_background.png") xysize (352, 198)
+                            add empty_slot xysize (352, 198)
                             add FileScreenshot(slot) xysize (352, 198)
-                        text FileTime(slot, format="{#file_time}%d.%m.%Y   %H:%M", empty=_("empty slot")) size 34 color "#203f5b" xalign 0.5
-                        text FileSaveName(slot) size 30 xalign 0.5 color "#203f5b"
+                        text FileTime(slot, format="{#file_time}%d.%m.%Y   %H:%M", empty=_("empty slot")) size 34 color ink xalign 0.5
+                        text FileSaveName(slot) size 30 xalign 0.5 color ink
         hbox:
             yalign 1.0
             xalign 0.5
             style_prefix "mobile_page"
+            spacing 9
             textbutton _("<") action FilePagePrevious()
             key "save_page_prev" action FilePagePrevious()
             if config.has_autosave:
@@ -391,23 +365,24 @@ screen file_slots(title):
             key "save_page_next" action FilePageNext()
 
 style mobile_page_button is touch_button:
-    xysize (98, 102)
+    xysize (90, 102)
     padding (0, 0)
-    background Frame("gui/phone/button/idle_background.png", 5, 5)
-    hover_background Frame("gui/phone/button/hover_background.png", 5, 5)
-    selected_background touch_idle
+    background menu_button_idle
+    hover_background menu_button_hover
+    selected_background menu_button_selected
+    selected_hover_background menu_button_selected_hover
 
 style mobile_page_button_text is touch_button_text:
-    color "#2e3b6b"
-    selected_color "#452d1d"
-    hover_color "#3874a3"
-    selected_hover_color "#452d1d"
+    color ink
+    selected_color "#ffffff"
+    hover_color "#ffffff"
+    selected_hover_color "#ffffff"
 
 style mobile_slot is button:
     xysize ((1300 - (gui.file_slot_cols - 1) * 20) // gui.file_slot_cols, 278)
     padding (12, 8)
-    background None
-    hover_background None
+    background slot_idle
+    hover_background slot_hover
 
 screen history():
     variant "touch"
@@ -417,8 +392,31 @@ screen history():
         for h in _history_list:
             vbox:
                 if h.who:
-                    text h.who substitute False size 41 color "#245577"
-                text renpy.filter_text_tags(h.what, allow=gui.history_allow_tags) substitute False size 40 xmaximum 1210 color "#24375a"
+                    text h.who substitute False size 41 color ink
+                text renpy.filter_text_tags(h.what, allow=gui.history_allow_tags) substitute False size 40 xmaximum 1210 color ink
         if not _history_list:
             text _("The dialogue history is empty.") size 40
+
+
+screen sprite_choice_screen(choices, background, default_sprite, bg_position="center"):
+    variant "touch"
+    modal True
+    zorder 100
+    default current_sprite = default_sprite
+    add (background or CHOICE_BLACK_IMAGE) at _choice_bg_transform(bg_position)
+    if current_sprite:
+        add current_sprite at _pc_sprite_swap
+    viewport:
+        pos (104, 100)
+        xysize (900, 880)
+        draggable True
+        mousewheel True
+        vbox:
+            spacing 18
+            for ch in choices:
+                textbutton ch["text"]:
+                    style "choice_button"
+                    xsize 900
+                    action Return(ch["target"])
+                    hovered SetScreenVariable("current_sprite", _choice_sprite_of(ch))
 

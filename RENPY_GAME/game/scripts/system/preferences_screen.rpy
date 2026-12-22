@@ -49,7 +49,7 @@ screen preferences():
                 ## Additional vboxes of type "radio_pref" or "check_pref" can be
                 ## added here, to add additional creator-defined preferences.
 
-            null height (2 * gui.pref_spacing)
+            null height gui.pref_spacing
 
             hbox:
                 style_prefix "slider"
@@ -64,6 +64,10 @@ screen preferences():
                     label _("Auto-Forward Time")
 
                     bar value Preference("auto-forward time")
+
+                    if config.has_music or config.has_sound or config.has_voice:
+                        null height 30
+                        textbutton _("Mute All") action Preference("all mute", "toggle") style "mute_all_button" xsize 390
 
                 vbox:
 
@@ -93,12 +97,7 @@ screen preferences():
                             if config.sample_voice:
                                 textbutton _("Test") action Play("voice", config.sample_voice)
 
-                    if config.has_music or config.has_sound or config.has_voice:
-                        null height gui.pref_spacing
 
-                        textbutton _("Mute All"):
-                            action Preference("all mute", "toggle")
-                            style "mute_all_button"
 
 style pref_label is gui_label
 style pref_label_text is gui_label_text
@@ -127,8 +126,8 @@ style mute_all_button is check_button
 style mute_all_button_text is check_button_text
 
 style pref_label:
-    top_margin 20
-    bottom_margin 10
+    top_margin 12
+    bottom_margin 6
 
 style pref_label_text:
     yalign 1.0
@@ -138,32 +137,34 @@ style pref_vbox:
     xsize 338
 
 style pref_toggle_button is gui_button:
-    background Frame("gui/button/choice_idle_background.png", 25, 14)
-    hover_background Frame("gui/button/choice_hover_background.png", 25, 14)
-    selected_background Frame("gui/button/choice_hover_background.png", 25, 14)
-    xysize (315, 84)
+    background nav_button_idle
+    hover_background nav_button_hover
+    selected_background nav_button_selected
+    selected_hover_background nav_button_selected_hover
+    xysize (315, 76)
     padding (24, 6)
 
 style pref_toggle_button_text is gui_button_text:
     size 32
-    color "#382818"
-    hover_color "#ffffff"
+    color "#493321"
+    hover_color "#493321"
     selected_color "#ffffff"
     selected_hover_color "#ffffff"
 
 style radio_vbox:
-    spacing gui.pref_button_spacing
+    spacing 12
 
 style check_vbox:
-    spacing gui.pref_button_spacing
+    spacing 12
 
 style slider_slider:
     xsize 525
-    ysize 38
+    ysize 32
     base_bar None
     left_bar Solid("#b08359")
     right_bar Solid("#e8d5be")
-    thumb Frame("gui/button/choice_hover_background.png", 6, 6, xsize=22, ysize=38)
+    thumb Solid("#806a3d", xysize=(22, 32))
+    hover_thumb Solid("#624d2f", xysize=(22, 32))
     thumb_offset 11
 
 style slider_button:

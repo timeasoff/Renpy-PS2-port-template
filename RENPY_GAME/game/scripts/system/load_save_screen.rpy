@@ -52,6 +52,7 @@ screen file_slots(title):
 
                 xalign 0.5
                 yalign 0.5
+                yoffset -32
 
                 spacing gui.slot_spacing
 
@@ -64,7 +65,12 @@ screen file_slots(title):
 
                         has vbox
 
-                        add FileScreenshot(slot) xalign 0.5
+                        fixed:
+                            xalign 0.5
+                            xysize (config.thumbnail_width, config.thumbnail_height)
+                            add empty_slot:
+                                xysize (config.thumbnail_width, config.thumbnail_height)
+                            add FileScreenshot(slot)
 
                         text FileTime(slot, format=_("{#file_time}%A, %B %d %Y, %H:%M"), empty=_("empty slot")):
                             style "slot_time_text"
@@ -77,6 +83,7 @@ screen file_slots(title):
             ## Buttons to access other pages.
             vbox:
                 style_prefix "page"
+                spacing 10
 
                 xalign 0.5
                 yalign 1.0
@@ -84,7 +91,7 @@ screen file_slots(title):
                 hbox:
                     xalign 0.5
 
-                    spacing gui.page_spacing
+                    spacing 10
 
                     textbutton _("<") action FilePagePrevious()
                     key "save_page_prev" action FilePagePrevious()
@@ -131,17 +138,31 @@ style page_label:
 style page_label_text:
     textalign 0.5
     layout "subtitle"
-    hover_color gui.hover_color
+    color title_ink
+    hover_color walnut
 
 style page_button:
     properties gui.button_properties("page_button")
+    background nav_button_idle
+    hover_background nav_button_hover
+    selected_background nav_button_selected
+    selected_hover_background nav_button_selected_hover
 
 style page_button_text:
     properties gui.text_properties("page_button")
+    idle_color title_ink
+    hover_color walnut
+    selected_color "#ffffff"
 
 style slot_button:
     properties gui.button_properties("slot_button")
+    background slot_idle
+    hover_background slot_hover
+    foreground None
+    hover_foreground None
 
 style slot_button_text:
     properties gui.text_properties("slot_button")
+    color "#523727"
+    hover_color "#946340"
 

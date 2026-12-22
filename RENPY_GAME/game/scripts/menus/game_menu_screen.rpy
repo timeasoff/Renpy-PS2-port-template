@@ -91,7 +91,7 @@ style game_menu_navigation_frame is empty
 style game_menu_content_frame is empty
 style game_menu_viewport is gui_viewport
 style game_menu_side is gui_side
-style game_menu_scrollbar is gui_vscrollbar
+style game_menu_vscrollbar is vscrollbar
 
 style game_menu_label is gui_label
 style game_menu_label_text is gui_label_text
@@ -103,7 +103,7 @@ style game_menu_outer_frame:
     bottom_padding 45
     top_padding 155
 
-    background Transform(Crop((420, 0, 1500, 1080), "gui/overlay/game_menu.png"), xysize=(1920, 1080))
+    background menu_paper
 
 style game_menu_navigation_frame:
     xsize 480
@@ -135,14 +135,15 @@ style game_menu_label_text:
 style return_button:
     xpos gui.navigation_xpos
     yalign 1.0
-    yoffset -45
-    background Frame("gui/button/choice_idle_background.png", 25, 14)
-    hover_background Frame("gui/button/choice_hover_background.png", 25, 14)
+    yoffset -38
+    xysize (350, 78)
+    background nav_button_idle
+    hover_background nav_button_hover
 
 style return_button_text:
     align (0.5, 0.5)
-    color "#382818"
-    hover_color "#ffffff"
+    color "#493321"
+    hover_color "#493321"
 
 
 

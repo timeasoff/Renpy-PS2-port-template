@@ -301,15 +301,16 @@ screen portrait_choice_screen(choices, background, bg_position="center"):
     # Нижний бар с подписью - подложка как у кнопки обычного menu (картинка)
     frame:
         align (0.5, 0.9)
-        xsize 1100
-        padding (40, 26)
-        background Frame(CHOICE_BTN_IDLE_IMG, 30, 12)
+        xminimum 500
+        xmaximum 1200
+        padding (36, 16)
+        background menu_button_idle
 
         text caption:
             align (0.5, 0.5)
             size 40
-            color "#f4e9d2"
-            outlines [(2, "#00000088", 0, 0)]
+            color ink
+            outlines []
             text_align 0.5
 
 
