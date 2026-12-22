@@ -15,13 +15,14 @@ screen say(who, what):
     if not renpy.get_screen("choice"):
         if renpy.variant("touch"):
             use touch_dialogue_icon("menu", _("Menu"), ShowMenu("save"), (1772, 28))
-            use touch_dialogue_icon("auto", _("Auto"), Preference("auto-forward", "toggle"), (1772, 164))
-            use touch_dialogue_icon("hide", _("Hide Interface"), HideInterface(), (1772, 300))
-            use touch_dialogue_icon("back", _("Back"), Rollback(), (1772, 436))
+            use touch_dialogue_icon("hide", _("Hide Interface"), HideInterface(), (1772, 164))
+            use touch_dialogue_icon("back", _("Back"), Rollback(), (1772, 300))
+
+            use touch_dialogue_icon("auto", _("Auto"), Preference("auto-forward", "toggle"), (28, 28))
 
             button:
                 style "touch_dialogue_icon_button"
-                pos (1772, 572)
+                pos (28, 164)
                 alt _("Skip")
                 action Skip()
                 alternate Skip(fast=True, confirm=True)
